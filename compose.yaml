@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: petalo
+      POSTGRES_USER: petalo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-petalo-local-db}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U petalo -d petalo"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - petalo-db:/var/lib/postgresql/data
+  app:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    environment:
+      ASPNETCORE_HTTP_PORTS: 8080
+      ConnectionStrings__Postgres: "Host=postgres;Database=petalo;Username=petalo;Password=${POSTGRES_PASSWORD:-petalo-local-db}"
+      Staff__Email: ${STAFF_EMAIL:-personal@petaloverde.test}
+      Staff__Password: ${STAFF_PASSWORD:-PetaloDemo-2026!}
+      Staff__SecureCookie: "false"
+      DemoData: ${DEMO_DATA:-true}
+      Deposito__Nombre: "${BODEGA_NOMBRE:-}"
+      Deposito__Latitud: "${BODEGA_LATITUD:-}"
+      Deposito__Longitud: "${BODEGA_LONGITUD:-}"
+    volumes:
+      - petalo-session:/home/app/.aspnet/DataProtection-Keys
+volumes:
+  petalo-db:
+  petalo-session:
