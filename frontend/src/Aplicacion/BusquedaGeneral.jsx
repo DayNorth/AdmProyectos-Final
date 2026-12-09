@@ -26,8 +26,9 @@ export function BusquedaGeneral({ seccion }) {
       value={busqueda} onFocus={() => establecerActiva(true)}
       onChange={evento => { establecerBusqueda(evento.target.value); establecerActiva(true); }} />
     <button type="submit" aria-label="Buscar" className="boton-buscar" disabled={!termino}><i aria-hidden="true" /></button>
-    {activa && termino && <ul className="busqueda-destinos">
-      {DESTINOS.map(([destino, etiqueta]) => <li key={destino}>
+    {activa && <ul className="busqueda-destinos">
+      <li><small>Enter busca en {DESTINOS.find(([destino]) => destino === destinoActual)[1]}</small></li>
+      {termino && DESTINOS.map(([destino, etiqueta]) => <li key={destino}>
         <a href={Enlace(destino)} onClick={() => establecerActiva(false)}>Buscar en {etiqueta}</a>
       </li>)}
     </ul>}

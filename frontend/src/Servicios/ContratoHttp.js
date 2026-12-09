@@ -77,6 +77,7 @@ const CODIGOS_HTTP = {
   Iniciar: 'Start',
   Completar: 'Complete',
   Cancelar: 'Cancel',
+  RegistrarRegreso: 'ReturnToWarehouse',
 };
 
 const CAMPOS_APLICACION = Invertir(CAMPOS_HTTP);

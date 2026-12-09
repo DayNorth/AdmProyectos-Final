@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { LeerRuta } from './LeerRuta';
 import { BusquedaGeneral } from './BusquedaGeneral';
+import { AvisoInventario } from './AvisoInventario';
 import { SECCIONES } from './SECCIONES';
 import { Solicitar } from '../Servicios/Solicitar';
 import { Panel } from '../Modulos/Panel/Panel';
@@ -17,12 +18,20 @@ const FECHA_CABECERA = new Intl.DateTimeFormat('es-CR', {
   timeZone: 'America/Costa_Rica', weekday: 'long', day: 'numeric', month: 'long',
 });
 
+function IconoMenu({ trazado }) {
+  return <svg className="icono-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path d={trazado} />
+  </svg>;
+}
+
 export function EspacioTrabajo({ sesion, alCerrarSesion }) {
   const [ruta, establecerRuta] = useState(LeerRuta);
   const [errorCierreSesion, establecerErrorCierreSesion] = useState('');
   const [cerrandoSesion, establecerCerrandoSesion] = useState(false);
+  const [menuAbierto, establecerMenuAbierto] = useState(false);
   useEffect(() => {
-    function LeerUbicacion() { establecerRuta(LeerRuta()); window.scrollTo(0, 0); }
+    function LeerUbicacion() { establecerRuta(LeerRuta()); establecerMenuAbierto(false); window.scrollTo(0, 0); }
     window.addEventListener('hashchange', LeerUbicacion);
     return () => window.removeEventListener('hashchange', LeerUbicacion);
   }, []);
@@ -52,15 +61,24 @@ export function EspacioTrabajo({ sesion, alCerrarSesion }) {
     reportes: <Reportes />,
   }[seccion[0]];
   return <div className="espacio-trabajo">
-    <aside className="menu-lateral"><Marca /><nav aria-label="Módulos">{SECCIONES.map(([clave, etiqueta, icono]) =>
+    <AvisoInventario />
+    <aside className={'menu-lateral' + (menuAbierto ? ' menu-abierto' : '')}>
+      <div className="menu-cabecera"><Marca />
+        <button type="button" className="boton-menu" aria-expanded={menuAbierto} aria-controls="menu-principal"
+          onClick={() => establecerMenuAbierto(!menuAbierto)}>{menuAbierto ? 'Cerrar' : 'Menú'}</button>
+      </div>
+      <div id="menu-principal" className="menu-contenido"><nav aria-label="Módulos">{SECCIONES.map(([clave, etiqueta, trazado]) =>
       <a key={clave} href={'#/' + clave} aria-current={clave === seccion[0] ? 'page' : undefined}>
-        <span aria-hidden="true">{icono}</span>{etiqueta}
+        <IconoMenu trazado={trazado} />{etiqueta}
       </a>,
     )}</nav>
       <div className="cuenta-lateral">
         <span className="avatar" aria-hidden="true">{sesion.correo?.slice(0, 1).toUpperCase()}</span>
         <div><strong>Cuenta de personal</strong><small title={sesion.correo}>{sesion.correo}</small></div>
-        <button type="button" title="Cerrar sesión" aria-label="Cerrar sesión" onClick={CerrarSesion} disabled={cerrandoSesion}>⇥</button>
+        <button type="button" title="Cerrar sesión" aria-label="Cerrar sesión" onClick={CerrarSesion} disabled={cerrandoSesion}>
+          <IconoMenu trazado="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4 M9 12h11m-4-4 4 4-4 4" />
+        </button>
+      </div>
       </div>
     </aside>
     <div className="cuerpo-trabajo"><header className="barra-superior">

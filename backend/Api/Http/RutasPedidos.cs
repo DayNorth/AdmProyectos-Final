@@ -14,6 +14,6 @@ internal static class RutasPedidos
             await consultas.Pedido(id, cancelacion) ?? throw new ExcepcionNegocio("El pedido no existe.", 404));
         apiPersonal.MapPost("/orders", (SolicitudPedido datos, ServicioPedidos pedidos, CancellationToken cancelacion) => pedidos.Confirmar(datos, cancelacion));
         apiPersonal.MapPost("/orders/{id:int}/status", (int id, DatosEstado datos, ServicioPedidos pedidos, CancellationToken cancelacion) =>
-            pedidos.CambiarEstado(id, datos.Accion ?? throw new ExcepcionNegocio("Seleccioná una acción."), cancelacion));
+            pedidos.CambiarEstado(id, datos.Accion ?? throw new ExcepcionNegocio("Seleccioná una acción."), cancelacion, datos.Responsable, datos.Vehiculo));
     }
 }

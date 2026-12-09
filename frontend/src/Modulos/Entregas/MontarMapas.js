@@ -2,6 +2,13 @@ const TESELAS = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const ATRIBUCION = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 const COLORES = ['#285d4a', '#514293'];
 
+export function AgregarCalles(leaflet, mapa, alFallarTeselas) {
+  mapa.attributionControl.setPrefix('<a href="https://leafletjs.com/">Leaflet</a>');
+  leaflet.tileLayer(TESELAS, { attribution: ATRIBUCION, maxZoom: 19, keepBuffer: 1,
+    referrerPolicy: 'strict-origin-when-cross-origin',
+  }).on('tileerror', alFallarTeselas).addTo(mapa);
+}
+
 export function TieneCoordenadas({ latitud, longitud }) {
   return Number.isFinite(latitud) && Number.isFinite(longitud);
 }
@@ -21,11 +28,7 @@ export function MontarMapas(leaflet, contenedores, modos, bodega, nombreBodega, 
       const contenedor = contenedores[indice];
       const mapa = leaflet.map(contenedor, { scrollWheelZoom: false, maxZoom: 19 });
       ventanas.push(mapa);
-      mapa.attributionControl.setPrefix('<a href="https://leafletjs.com/">Leaflet</a>');
-
-      leaflet.tileLayer(TESELAS, { attribution: ATRIBUCION, maxZoom: 19, keepBuffer: 1,
-        referrerPolicy: 'strict-origin-when-cross-origin',
-      }).on('tileerror', alFallarTeselas).addTo(mapa);
+      AgregarCalles(leaflet, mapa, alFallarTeselas);
       leaflet.control.scale({ imperial: false }).addTo(mapa);
 
       const grupos = new Map();

@@ -23,5 +23,16 @@ internal sealed class ConfiguracionEntrega : IEntityTypeConfiguration<Entrega>
         entidad.Property(registro => registro.Longitud).HasColumnName("Longitude");
         entidad.Property(registro => registro.VentanaInicio).HasColumnName("WindowStart");
         entidad.Property(registro => registro.VentanaFin).HasColumnName("WindowEnd");
+        entidad.Property(registro => registro.Franja).HasColumnName("DeliverySlot").HasMaxLength(15);
+        entidad.Property(registro => registro.VehiculoExpress).HasColumnName("ExpressVehicle").HasMaxLength(30);
+        entidad.Property(registro => registro.RegresoBodega).HasColumnName("ReturnedAt");
+        entidad.ToTable(tabla =>
+        {
+            tabla.HasCheckConstraint("CK_Delivery_Slot", "\"DeliverySlot\" IN ('manana', 'mediodia', 'tarde', 'express')");
+            tabla.HasCheckConstraint("CK_Delivery_ExpressVehicle", """
+                ("ExpressVehicle" IS NULL OR ("DeliverySlot" IS NOT DISTINCT FROM 'express' AND "ExpressVehicle" IN ('Carro', 'Motocicleta')))
+                AND ("ReturnedAt" IS NULL OR "ExpressVehicle" IS NOT NULL)
+                """);
+        });
     }
 }

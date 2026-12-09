@@ -12,7 +12,7 @@ export function Acceso({ alIngresar }) {
     </div>
     <div className="cuerpo-acceso"><div className="tarjeta-acceso">
       <h1>Bienvenido a Pétalo Verde</h1><p>Ingresá tus credenciales para acceder al sistema.</p>
-      <Formulario etiqueta="Iniciar sesión" alEnviar={async formulario => {
+      <Formulario etiqueta="Iniciar sesión" etiquetaEnCurso="Ingresando…" alEnviar={async formulario => {
         const sesion = await Solicitar('/login', { metodo: 'POST', cuerpo: {
           correo: formulario.get("correo"), contrasena: formulario.get("contrasena"), recordarme: formulario.has('recordarme'),
         } });

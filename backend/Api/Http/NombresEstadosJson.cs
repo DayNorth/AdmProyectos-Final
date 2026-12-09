@@ -11,6 +11,7 @@ internal sealed class NombresEstadosJson : JsonNamingPolicy
         nameof(AccionPedido.Iniciar) => "Start",
         nameof(AccionPedido.Completar) => "Complete",
         nameof(AccionPedido.Cancelar) => "Cancel",
+        nameof(AccionPedido.RegistrarRegreso) => "ReturnToWarehouse",
         _ when Enum.TryParse<EstadoPedido>(nombre, out var estado) => CodigosEstado.Guardar(estado),
         _ => nombre
     };

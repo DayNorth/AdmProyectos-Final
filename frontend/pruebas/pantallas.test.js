@@ -60,13 +60,13 @@ test('renderiza la navegación y los paneles principales de las ocho pantallas',
     assert.match(acceso, /name="recordarme"/);
 
     const pantallas = [
-      ['dashboard', 'Dashboard', /Estado de pedidos.*Pedidos recientes.*Stock bajo/],
-      ['pedidos', 'Pedidos', /Pedidos este mes.*Productos.*Rosas rojas/],
-      ['inventario', 'Inventario', /Productos registrados.*Atención de inventario.*Ver lotes/],
-      ['clientes', 'Clientes', /Clientes activos.*Compras por cliente.*Ver detalles/],
+      ['dashboard', 'Inicio', /Requiere atención.*Stock bajo.*Resumen de ventas.*Estado de pedidos.*Pedidos recientes/],
+      ['pedidos', 'Pedidos', /Buscar pedido.*Estado.*Total.*Pedidos este mes/],
+      ['inventario', 'Inventario', /Bajo mínimo.*Ver lotes.*Productos registrados/],
+      ['clientes', 'Clientes', /Buscar cliente.*Teléfono.*Clientes activos.*Compras por cliente/],
       ['entregas', 'Entregas', /Entregas de hoy.*Filtrar por estado.*Completada/],
-      ['pronosticos', 'Pronósticos', /Demanda prevista.*Mayor demanda.*Recomendaciones de reposición/],
-      ['reportes', 'Reportes', /Exportar CSV.*Margen bruto.*40% de las ventas · Incluye costos simulados.*Ventas por categoría.*Productos más vendidos.*Estado del inventario/],
+      ['pronosticos', 'Pronósticos', /Qué reponer en los próximos 7 días.*Demanda prevista.*Mayor demanda/],
+      ['reportes', 'Reportes', /Exportar CSV.*Margen bruto.*40% de las ventas · Incluye costos simulados.*Ventas por categoría.*Productos con mayores ingresos/],
     ];
     for (const [ruta, titulo, contenido] of pantallas) {
       window.location.hash = '#/' + ruta;

@@ -19,8 +19,8 @@ async function Consultar(ruta, metodo, cuerpo) {
 async function ConsultarInventario(productoId) {
   return (await Consultar('/inventory')).find(elemento => elemento.product.id === productoId);
 }
-async function CambiarEstado(pedidoId, accion) {
-  return Consultar('/orders/' + pedidoId + '/status', 'POST', { action: accion });
+async function CambiarEstado(pedidoId, accion, responsable) {
+  return Consultar('/orders/' + pedidoId + '/status', 'POST', { action: accion, assignee: responsable });
 }
 
 asegurar.equal((await Enviar('/session')).status, 401);
@@ -48,12 +48,15 @@ await Consultar('/products/' + extra.id + '/lots', 'POST', { quantity: 1, receiv
 const solicitudPedido = {
   confirmationKey: randomUUID(), customerId: cliente.id, channel: 'Local',
   items: [{ productId: producto.id, quantity: 2 }],
-  delivery: { address: 'San José', scheduledOn: hoy, scheduledAt: '12:30:00', assignee: 'Reparto' },
+  delivery: { address: 'Cartago', scheduledOn: hoy, latitud: 9.865, longitud: -83.922, franja: 'mediodia' },
 };
 const rutaReporte = '/reports?from=' + hoy + '&to=' + hoy;
 const ventasIniciales = (await Consultar(rutaReporte)).summary.sales;
 const pedido = await Consultar('/orders', 'POST', solicitudPedido);
 asegurar.equal(pedido.total, 4000);
+asegurar.equal(pedido.delivery.latitud, 9.865);
+asegurar.equal(pedido.delivery.ventanaFin, '14:15:00');
+asegurar.equal(pedido.delivery.assignee, 'Sin asignar');
 asegurar.deepEqual((await ConsultarInventario(producto.id)).lots.map(lote => lote.quantity), [3, 6]);
 asegurar.ok((await Consultar('/dashboard')).alerts.some(elemento => elemento.product.id === producto.id));
 asegurar.equal((await Consultar('/orders', 'POST', solicitudPedido)).id, pedido.id);
@@ -66,7 +69,9 @@ const pedidoConEntrega = await Consultar('/orders', 'POST', { ...solicitudPedido
 await Consultar('/products/' + producto.id + '/price', 'PUT', { price: 2500 });
 await Consultar('/products/' + producto.id + '/cost', 'PUT', { costoUnitario: 1400 });
 await CambiarEstado(pedidoConEntrega.id, 'Prepare');
-await CambiarEstado(pedidoConEntrega.id, 'Start');
+const despachado = await CambiarEstado(pedidoConEntrega.id, 'Start', 'Reparto');
+asegurar.equal(despachado.delivery.status, 'OnTheWay');
+asegurar.equal(despachado.delivery.assignee, 'Reparto');
 asegurar.equal((await CambiarEstado(pedidoConEntrega.id, 'Complete')).delivery.status, 'Delivered');
 await CambiarEstado(pedidoConEntrega.id, 'Complete');
 const lineaEntregada = (await Consultar('/orders/' + pedidoConEntrega.id)).lines[0];
@@ -95,6 +100,28 @@ asegurar.equal((await Consultar('/customers/' + cliente.id)).totalPurchases, 100
 const csv = await (await Enviar('/reports/csv?from=' + hoy + '&to=' + hoy)).text();
 asegurar.ok(csv.includes(pedidoConEntrega.id + ',' + hoy));
 asegurar.ok(!csv.includes('\n' + pedido.id + ',' + hoy));
+
+// Capacidad por franja con confirmaciones simultáneas: ninguna entrega aceptada debe quedar sin ruta.
+const clienteCapacidad = await Consultar('/customers', 'POST', {
+  name: 'Capacidad ' + sufijo, email: 'cap' + sufijo + '@example.test', phone: '8888-0456', address: 'Cartago',
+});
+const productoCapacidad = await Consultar('/products', 'POST', {
+  name: 'Capacidad de prueba ' + sufijo, category: 'Pruebas', price: 1000, minimumStock: 1, costoUnitario: 500,
+});
+await Consultar('/products/' + productoCapacidad.id + '/lots', 'POST', { quantity: 500, receivedOn: hoy });
+const fechaCapacidad = new Date(Date.now() - 6 * 3600000 + 25 * 86400000).toISOString().slice(0, 10);
+const intentos = await Promise.all(Array.from({ length: 40 }, () => Enviar('/orders', 'POST', {
+  confirmationKey: randomUUID(), customerId: clienteCapacidad.id, channel: 'Local',
+  items: [{ productId: productoCapacidad.id, quantity: 1 }],
+  delivery: { address: 'Cartago', scheduledOn: fechaCapacidad, latitud: 9.80, longitud: -83.85, franja: 'tarde' },
+})));
+const aceptados = intentos.filter(respuesta => respuesta.ok).length;
+asegurar.ok(aceptados > 0 && aceptados < 40, 'La franja debe aceptar algunas entregas y rechazar el resto: ' + aceptados);
+for (const respuesta of intentos.filter(respuesta => !respuesta.ok)) asegurar.equal(respuesta.status, 409);
+const propuestaCapacidad = await Consultar('/deliveries/routes', 'POST', {
+  fecha: fechaCapacidad, franja: 'tarde', vehiculos: ['Carro', 'Motocicleta'],
+});
+asegurar.equal(propuestaCapacidad.sinRuta.length, 0, 'Toda entrega aceptada debe tener ruta');
 
 const pronostico = await Consultar('/forecast?days=7');
 asegurar.equal(pronostico.horizon, 7);

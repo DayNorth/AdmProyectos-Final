@@ -28,7 +28,7 @@ test('renderiza los cuatro indicadores, el ranking, las recomendaciones y el det
 
     assert.equal((vista.match(/class="indicador"/g) || []).length, 4);
     assert.match(vista, /Ventas proyectadas/);
-    assert.match(vista, /Demanda prevista.*Mayor demanda.*Recomendaciones de reposición/);
+    assert.match(vista, /Qué reponer en los próximos 7 días.*Demanda prevista.*Mayor demanda/);
     assert.match(vista, /role="img"/);
     assert.match(vista, /aria-pressed="true"/);
     assert.match(vista, /Reponer 26 uds\./);

@@ -4,7 +4,7 @@ using PetaloVerde.Nucleo.Dominio;
 
 namespace PetaloVerde.Nucleo.Aplicacion;
 
-public sealed class ServicioPedidos(IRepositorioPedidos repositorio, TimeProvider reloj)
+public sealed class ServicioPedidos(IRepositorioPedidos repositorio, TimeProvider reloj, DepositoReparto? deposito = null)
 {
     public Task<Pedido> Confirmar(SolicitudPedido solicitud, CancellationToken cancelacion)
     {
@@ -28,7 +28,9 @@ public sealed class ServicioPedidos(IRepositorioPedidos repositorio, TimeProvide
             var productos = (await repositorio.BuscarProductos(productosId, cancelacion)).ToDictionary(producto => producto.Id);
             var lotes = (await repositorio.BuscarLotesDisponibles(productosId, cancelacion)).ToLookup(lote => lote.ProductoId);
             var hoy = Reglas.Hoy(reloj);
-            var entrega = CrearEntrega(solicitud.Entrega, hoy);
+            var entrega = CrearEntrega(solicitud.Entrega, hoy, Reglas.HoraCostaRica(reloj));
+            if (entrega is not null)
+                await CapacidadFranja.Validar(repositorio, reloj, deposito, entrega, cliente, null, cancelacion);
             var canal = solicitud.Canal switch
             {
                 "Local" or "WhatsApp" or "Redes sociales" or "Tienda en línea" => solicitud.Canal,
@@ -54,11 +56,19 @@ public sealed class ServicioPedidos(IRepositorioPedidos repositorio, TimeProvide
         }, cancelacion);
     }
 
-    public Task<Pedido> CambiarEstado(int pedidoId, AccionPedido accion, CancellationToken cancelacion) =>
+    public Task<Pedido> CambiarEstado(int pedidoId, AccionPedido accion, CancellationToken cancelacion, string? responsable = null,
+        string? vehiculo = null) =>
         repositorio.EjecutarEnTransaccion(async () =>
         {
             var pedido = await repositorio.BuscarPedido(pedidoId, cancelacion)
                 ?? throw new ExcepcionNegocio("El pedido no existe.", 404);
+            if (accion == AccionPedido.RegistrarRegreso)
+            {
+                if (pedido.Entrega is not { Estado: EstadoPedido.Entregado, VehiculoExpress: not null } express)
+                    throw new ExcepcionNegocio("El regreso se registra después de completar la entrega Express.", 409);
+                express.RegresoBodega ??= reloj.GetUtcNow();
+                return pedido;
+            }
             var estadoDestino = accion switch
             {
                 AccionPedido.Preparar => EstadoPedido.EnPreparacion,
@@ -75,6 +85,18 @@ public sealed class ServicioPedidos(IRepositorioPedidos repositorio, TimeProvide
                 case AccionPedido.Preparar when pedido.Estado == EstadoPedido.Pendiente:
                     break;
                 case AccionPedido.Iniciar when pedido.Estado == EstadoPedido.EnPreparacion && pedido.Entrega is not null:
+                    var responsableSalida = pedido.Entrega.Responsable == Entrega.SIN_ASIGNAR || !string.IsNullOrWhiteSpace(responsable)
+                        ? Reglas.Obligatorio(responsable, 100, "Responsable del reparto")
+                        : pedido.Entrega.Responsable;
+                    if (pedido.Entrega.Franja == FranjaReparto.EXPRESS)
+                    {
+                        if (!FranjaReparto.VEHICULOS.Contains(vehiculo))
+                            throw new ExcepcionNegocio("Seleccioná el vehículo para el despacho Express.");
+                        if ((await repositorio.VehiculosOcupadosExpress(cancelacion)).Contains(vehiculo))
+                            throw new ExcepcionNegocio("Ese vehículo todavía no ha regresado de una entrega Express.", 409);
+                        pedido.Entrega.VehiculoExpress = vehiculo;
+                    }
+                    pedido.Entrega.Responsable = responsableSalida;
                     pedido.Entrega.Estado = estadoDestino;
                     break;
                 case AccionPedido.Completar when pedido.Estado == EstadoPedido.EnCamino && pedido.Entrega is not null:
@@ -97,18 +119,32 @@ public sealed class ServicioPedidos(IRepositorioPedidos repositorio, TimeProvide
             return pedido;
         }, cancelacion);
 
-    private static Entrega? CrearEntrega(DatosEntrega? datos, DateOnly hoy)
+    private static Entrega? CrearEntrega(DatosEntrega? datos, DateOnly hoy, TimeOnly ahora)
     {
         if (datos is null)
             return null;
-        if (datos.FechaProgramada < hoy || datos.HoraProgramada is null)
-            throw new ExcepcionNegocio("Programá una fecha y hora de entrega válidas.");
+        if (datos.FechaProgramada < hoy)
+            throw new ExcepcionNegocio("Seleccioná hoy o una fecha futura para la entrega.");
+        var horaAnterior = datos.Franja is null && datos.VentanaInicio is null && datos.VentanaFin is null
+            ? datos.HoraProgramada : null;
+        var franja = horaAnterior is TimeOnly hora
+            ? FranjaReparto.BuscarPorHora(hora)
+            : FranjaReparto.Resolver(datos.Franja, datos.VentanaInicio, datos.VentanaFin);
+        franja.ValidarAbierta(datos.FechaProgramada, hoy, ahora);
+        // El formulario anterior no permitía marcar el destino. Se completa antes de planificar.
+        var ubicacionPendiente = horaAnterior is not null && datos.Latitud is null && datos.Longitud is null;
+        if (!ubicacionPendiente)
+            Reglas.ValidarPlanificacionEntrega(datos.Latitud, datos.Longitud, franja.Inicio, franja.Fin);
 
         return new Entrega
         {
             Direccion = Reglas.Obligatorio(datos.Direccion, 200, "Dirección"),
-            FechaProgramada = datos.FechaProgramada, HoraProgramada = datos.HoraProgramada.Value,
-            Responsable = Reglas.Obligatorio(datos.Responsable, 100, "Responsable")
+            FechaProgramada = datos.FechaProgramada, HoraProgramada = horaAnterior ?? franja.Inicio,
+            Latitud = datos.Latitud, Longitud = datos.Longitud,
+            VentanaInicio = ubicacionPendiente ? null : franja.Inicio,
+            VentanaFin = ubicacionPendiente ? null : franja.Fin,
+            Franja = franja.Codigo,
+            Responsable = string.IsNullOrWhiteSpace(datos.Responsable) ? Entrega.SIN_ASIGNAR : Reglas.Obligatorio(datos.Responsable, 100, "Responsable")
         };
     }
 

@@ -11,10 +11,8 @@ public sealed class ServicioRutas(IConsultasPiloto consultas, IRepositorioPedido
 
     public Task GuardarPlanificacion(int pedidoId, DatosPlanificacionEntrega datos, CancellationToken cancelacion)
     {
-        if (!UbicacionValida(datos.Latitud, datos.Longitud))
-            throw new ExcepcionNegocio("Revisá la latitud y longitud de la entrega.");
-        if (datos.VentanaInicio is null || datos.VentanaFin is null || datos.VentanaFin <= datos.VentanaInicio)
-            throw new ExcepcionNegocio("La franja de entrega requiere una hora final posterior a la inicial.");
+        var franja = FranjaReparto.Resolver(datos.Franja, datos.VentanaInicio, datos.VentanaFin);
+        Reglas.ValidarPlanificacionEntrega(datos.Latitud, datos.Longitud, franja.Inicio, franja.Fin);
 
         return repositorio.EjecutarEnTransaccion(async () =>
         {
@@ -24,40 +22,90 @@ public sealed class ServicioRutas(IConsultasPiloto consultas, IRepositorioPedido
                 throw new ExcepcionNegocio("Solo podés editar la planificación de entregas pendientes.", 409);
 
             var entrega = pedido.Entrega!;
+            if ((entrega.Franja == FranjaReparto.EXPRESS) != (franja.Codigo == FranjaReparto.EXPRESS))
+                throw new ExcepcionNegocio("Conservá el tipo de entrega registrado en el pedido.");
+            if (entrega.Franja != franja.Codigo)
+                franja.ValidarAbierta(entrega.FechaProgramada, Reglas.Hoy(reloj), Reglas.HoraCostaRica(reloj));
+            if (entrega.Franja != franja.Codigo)
+            {
+                // Se evalúa la entrega con la franja y el destino nuevos, sin tocar la registrada.
+                var propuesta = new Entrega
+                {
+                    Direccion = entrega.Direccion, FechaProgramada = entrega.FechaProgramada, HoraProgramada = franja.Inicio,
+                    Latitud = datos.Latitud, Longitud = datos.Longitud, VentanaInicio = franja.Inicio, VentanaFin = franja.Fin, Franja = franja.Codigo, Responsable = entrega.Responsable,
+                };
+                await CapacidadFranja.Validar(repositorio, reloj, deposito, propuesta, pedido.Cliente, pedido.Id, cancelacion);
+            }
             entrega.Latitud = datos.Latitud;
             entrega.Longitud = datos.Longitud;
-            entrega.VentanaInicio = datos.VentanaInicio;
-            entrega.VentanaFin = datos.VentanaFin;
+            entrega.Franja = franja.Codigo;
+            entrega.VentanaInicio = franja.Inicio;
+            entrega.VentanaFin = franja.Fin;
+            if (entrega.HoraProgramada < franja.Inicio || entrega.HoraProgramada >= franja.Fin)
+                entrega.HoraProgramada = franja.Inicio;
             return true;
         }, cancelacion);
     }
 
+    // Una franja figura llena cuando ni una parada en la bodega cabe: es el mejor caso posible para cualquier destino.
+    public async Task<IReadOnlyList<(string Codigo, bool Llena)>> Disponibilidad(DateOnly fecha, CancellationToken cancelacion)
+    {
+        var hoy = Reglas.Hoy(reloj);
+        if (fecha < hoy)
+            throw new ExcepcionNegocio("Seleccioná hoy o una fecha futura.");
+        var resultado = new List<(string, bool)>();
+        var cliente = new Cliente { Id = 0, Nombre = "", Correo = "", Telefono = "", Direccion = "" };
+        foreach (var franja in FranjaReparto.REGULARES)
+        {
+            var cerrada = fecha == hoy && Reglas.HoraCostaRica(reloj) >= franja.Fin;
+            var prueba = new Entrega
+            {
+                Direccion = "", FechaProgramada = fecha, HoraProgramada = franja.Inicio, Latitud = deposito.Latitud, Longitud = deposito.Longitud,
+                VentanaInicio = franja.Inicio, VentanaFin = franja.Fin, Franja = franja.Codigo, Responsable = Entrega.SIN_ASIGNAR,
+            };
+            resultado.Add((franja.Codigo, cerrada || !await CapacidadFranja.Cabe(repositorio, reloj, deposito, prueba, cliente, null, cancelacion)));
+        }
+        return resultado;
+    }
+
     public async Task<PlanRutas> Proponer(SolicitudRutas solicitud, CancellationToken cancelacion)
     {
-        if (solicitud.Fecha < Reglas.Hoy(reloj))
+        var hoy = Reglas.Hoy(reloj);
+        if (solicitud.Fecha < hoy)
             throw new ExcepcionNegocio("Seleccioná hoy o una fecha futura para la ruta.");
-        if (!UbicacionValida(deposito.Latitud, deposito.Longitud))
+        if (!Reglas.UbicacionValida(deposito.Latitud, deposito.Longitud))
             throw new ExcepcionNegocio("La ubicación de la bodega de reparto requiere configuración. Consultá con administración.", 503);
-        if (solicitud.Salida is not TimeOnly salida || solicitud.RegresoLimite is not TimeOnly regreso || regreso <= salida)
-            throw new ExcepcionNegocio("Indicá una hora de regreso límite posterior a la salida.");
+        var franja = FranjaReparto.Buscar(solicitud.Franja);
+        var salida = franja.Inicio;
+        var regreso = franja.Fin;
+        if (solicitud.Fecha == hoy)
+        {
+            var ahora = Reglas.HoraCostaRica(reloj);
+            if (ahora >= regreso)
+                throw new ExcepcionNegocio("Esta franja ya cerró. Seleccioná otra franja o fecha.");
+            if (ahora > salida)
+                salida = TimeOnly.FromTimeSpan(TimeSpan.FromMinutes(Math.Ceiling(ahora.ToTimeSpan().TotalMinutes)));
+            if (salida >= regreso)
+                throw new ExcepcionNegocio("Ya no queda tiempo disponible para salir en esta franja.");
+        }
         if (solicitud.Vehiculos is not { Length: >= 1 and <= 2 })
             throw new ExcepcionNegocio("Indicá uno o dos vehículos.");
 
-        var vehiculos = solicitud.Vehiculos.Select(nombre => Reglas.Obligatorio(nombre, 60, "Vehículo")).ToArray();
-        if (vehiculos.Distinct(StringComparer.OrdinalIgnoreCase).Count() != vehiculos.Length)
-            throw new ExcepcionNegocio("Usá nombres distintos para los vehículos.");
+        var vehiculos = solicitud.Vehiculos.OfType<string>().Distinct().ToArray();
+        if (vehiculos.Length != solicitud.Vehiculos.Length || vehiculos.Any(vehiculo => !FranjaReparto.VEHICULOS.Contains(vehiculo)))
+            throw new ExcepcionNegocio("Seleccioná vehículos válidos y distintos.");
 
-        var pedidos = await consultas.PedidosEntregaPendiente(solicitud.Fecha, cancelacion);
-        if (pedidos.Count > MAXIMO_PARADAS)
+        var pedidos = (await consultas.PedidosEntregaPendiente(solicitud.Fecha, cancelacion))
+            .Where(pedido => pedido.Entrega!.FranjaOperativa == franja.Codigo).ToArray();
+        if (pedidos.Length > MAXIMO_PARADAS)
             throw new ExcepcionNegocio($"La propuesta admite hasta {MAXIMO_PARADAS} entregas pendientes por día.");
 
-        return PlanificadorRutas.Calcular(solicitud.Fecha, deposito, salida, regreso, vehiculos, pedidos);
+        var ocupados = solicitud.Fecha == hoy ? await repositorio.VehiculosOcupadosExpress(cancelacion) : [];
+        var disponibles = vehiculos.Except(ocupados).ToArray();
+        var plan = PlanificadorRutas.Calcular(solicitud.Fecha, deposito, salida, regreso, disponibles, pedidos);
+        return plan with { VehiculosOcupados = vehiculos.Intersect(ocupados).ToArray() };
     }
 
     private static bool EsPlanificable(Pedido pedido) =>
         pedido.Entrega?.Estado == EstadoPedido.Pendiente && pedido.Estado is EstadoPedido.Pendiente or EstadoPedido.EnPreparacion;
-
-    private static bool UbicacionValida(double? latitud, double? longitud) =>
-        latitud is double norte && double.IsFinite(norte) && norte is >= -90 and <= 90
-        && longitud is double este && double.IsFinite(este) && este is >= -180 and <= 180;
 }

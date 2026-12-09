@@ -52,38 +52,38 @@ export function Inventario({ parametros, filtrar }) {
         && (!stockBajo || elemento.disponible < elemento.producto.stockMinimo)
         && elemento.producto.nombre.toLocaleLowerCase('es-CR').includes(busqueda.toLocaleLowerCase('es-CR')));
       return <>
-        <Indicadores entradas={[
-          ['Productos registrados', FormatearNumero(elementos.length), categorias.length + ' categorías activas', '◇'],
-          ['Unidades disponibles', FormatearNumero(elementos.reduce((suma, elemento) => suma + elemento.disponible, 0)), 'Inventario total actual', '▦'],
-          ['Stock bajo', FormatearNumero(alertas.length), alertas.filter(elemento => elemento.estado === 'Stock crítico').length + ' en nivel crítico', '!'],
-        ]} />
         <section className="panel panel-listado">
-        {alertas.length > 0 && <div className="alerta-inventario">
-          <div><strong>Atención de inventario</strong><small>{alertas.length} productos por debajo de su stock mínimo.</small></div>
-          <button type="button" onClick={() => filtrar('alerta', stockBajo ? '' : '1')}>{stockBajo ? 'Mostrar todos' : 'Revisar productos'}</button>
-        </div>}
         <div className="filtros">
           <Campo etiqueta="Buscar productos"><input type="search" placeholder="Nombre del producto" value={busqueda}
             onChange={evento => filtrar('q', evento.target.value)} /></Campo>
           <Campo etiqueta="Categoría"><select value={categoria} onChange={evento => filtrar('categoria', evento.target.value)}>
             <option value="">Todas las categorías</option>{categorias.map(nombre => <option key={nombre}>{nombre}</option>)}
           </select></Campo>
-          <label className="casilla"><input type="checkbox" checked={stockBajo}
-            onChange={evento => filtrar('alerta', evento.target.checked ? '1' : '')} /> Solo stock bajo o crítico</label>
+          <button type="button" aria-pressed={stockBajo} onClick={() => filtrar('alerta', stockBajo ? '' : '1')}>
+            Bajo mínimo ({FormatearNumero(alertas.length)})</button>
           <small className="contador-listado">{FormatearNumero(filtrados.length)} productos</small>
         </div>
         <TablaPaginada key={parametros.toString()} columnas={['Producto', 'Categoría', 'Disponible', 'Stock mínimo', 'Precio', 'Estado', 'Acciones']}
           filas={filtrados.map(({ producto, disponible, estado }) => ({ id: producto.id,
             destacado: disponible < producto.stockMinimo, celdas: [<strong>{producto.nombre}</strong>, producto.categoria,
               <strong>{FormatearNumero(disponible)} uds.</strong>, FormatearNumero(producto.stockMinimo), FormatearMoneda(producto.precio), <EtiquetaEstado estado={estado} />,
-              <button onClick={() => establecerIdSeleccionado(producto.id)}>Ver lotes</button>,
+              <button id={'ver-lotes-' + producto.id} onClick={() => establecerIdSeleccionado(producto.id)}>Ver lotes</button>,
             ] }))} />
         </section>
+        <Indicadores entradas={[
+          ['Productos registrados', FormatearNumero(elementos.length), categorias.length + ' categorías activas', '◇'],
+          ['Unidades disponibles', FormatearNumero(elementos.reduce((suma, elemento) => suma + elemento.disponible, 0)), 'Inventario total actual', '▦'],
+          ['Existencias suficientes', elementos.length ? FormatearNumero(100 * (elementos.length - alertas.length) / elementos.length) + '%' : '—', 'Productos en el mínimo o por encima', '✓'],
+          ['Stock bajo', FormatearNumero(alertas.length), alertas.filter(elemento => elemento.estado === 'Stock crítico').length + ' en nivel crítico', '!'],
+        ]} />
       </>;
     }}</VistaConsulta>
     {idSeleccionado !== null && <VistaConsulta consulta={consulta}>{elementos => {
       const elemento = elementos.find(registro => registro.producto.id === idSeleccionado);
-      return elemento && <DetalleProducto key={idSeleccionado} elemento={elemento} alCerrar={() => establecerIdSeleccionado(null)} alCambiar={consulta.Recargar} />;
+      return elemento && <DetalleProducto key={idSeleccionado} elemento={elemento} alCerrar={() => {
+        establecerIdSeleccionado(null);
+        document.getElementById('ver-lotes-' + idSeleccionado)?.focus();
+      }} alCambiar={consulta.Recargar} />;
     }}</VistaConsulta>}
   </>;
 }

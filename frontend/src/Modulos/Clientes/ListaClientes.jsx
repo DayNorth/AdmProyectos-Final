@@ -40,24 +40,23 @@ export function ListaClientes({ parametros, filtrar }) {
       const filtrados = actividad.filter(({ cliente }) => [cliente.nombre, cliente.correo, cliente.telefono]
         .some(valor => valor.toLowerCase().includes(busqueda.toLowerCase())));
       return <>
+        <section className="panel panel-listado">
+          <div className="filtros"><Campo etiqueta="Buscar cliente"><input type="search" placeholder="Buscar por nombre, teléfono o correo"
+            value={busqueda} onChange={evento => filtrar('q', evento.target.value)} /></Campo>
+            <small className="contador-listado">{FormatearNumero(filtrados.length)} clientes</small>
+          </div>
+          <TablaPaginada key={busqueda} columnas={['Cliente', 'Teléfono', 'Pedidos', 'Correo', 'Dirección']}
+            filas={filtrados.map(({ cliente, pedidos }) => ({ id: cliente.id, celdas: [
+              <span className="cliente-celda"><span className="avatar" aria-hidden="true">{cliente.nombre.split(/\s+/).slice(0, 2).map(palabra => palabra[0]).join('')}</span>
+                <a href={'#/clientes/' + cliente.id + (parametros.size ? '?' + parametros : '')}><strong>{cliente.nombre}</strong></a></span>,
+              cliente.telefono, FormatearNumero(pedidos), cliente.correo, cliente.direccion || '—',
+            ] }))} />
+        </section>
         <Indicadores entradas={[
           ['Clientes activos', FormatearNumero(activos.length), 'Compraron en los últimos 90 días', '♙'],
           ['Clientes frecuentes', FormatearNumero(frecuentes), 'Dos o más compras en 90 días', '↻'],
           ['Compras por cliente', FormatearMoneda(promedio), 'Promedio por cliente activo en 90 días', '₡'],
         ]} />
-        <section className="panel panel-listado">
-          <div className="filtros"><Campo etiqueta="Buscar cliente"><input type="search" placeholder="Nombre, correo o teléfono"
-            value={busqueda} onChange={evento => filtrar('q', evento.target.value)} /></Campo>
-            <small className="contador-listado">{FormatearNumero(filtrados.length)} clientes</small>
-          </div>
-          <TablaPaginada key={busqueda} columnas={['Cliente', 'Teléfono', 'Correo', 'Dirección', 'Pedidos', 'Acciones']}
-            filas={filtrados.map(({ cliente, pedidos }) => ({ id: cliente.id, celdas: [
-              <span className="cliente-celda"><span className="avatar" aria-hidden="true">{cliente.nombre.split(/\s+/).slice(0, 2).map(palabra => palabra[0]).join('')}</span>
-                <strong>{cliente.nombre}</strong></span>,
-              cliente.telefono, cliente.correo, cliente.direccion || '—', FormatearNumero(pedidos),
-              <a className="boton" href={'#/clientes/' + cliente.id + (parametros.size ? '?' + parametros : '')}>Ver detalles</a>,
-            ] }))} />
-        </section>
       </>;
     }}</VistaConsulta>
   </>;

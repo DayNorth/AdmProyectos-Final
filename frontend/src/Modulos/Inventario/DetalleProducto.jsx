@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useConsulta } from '../../Servicios/useConsulta';
 import { Tabla } from '../../Compartido/Componentes/Tabla';
 import { FormatearFecha } from '../../Compartido/Formato/FormatearFecha';
@@ -11,9 +11,11 @@ import { VistaConsulta } from '../../Compartido/Componentes/VistaConsulta';
 export function DetalleProducto({ elemento, alCerrar, alCambiar }) {
   const [loteMerma, establecerLoteMerma] = useState(null);
   const { producto, lotes } = elemento;
+  const titulo = useRef(null);
+  useEffect(() => { titulo.current?.focus(); }, []);
   const suppliers = useConsulta('/products/' + producto.id + '/suppliers');
   return <section className="panel panel-formulario"><div className="encabezado-seccion">
-    <h2>{producto.nombre} · Lotes</h2><button onClick={alCerrar}>Cerrar detalle</button>
+    <h2 ref={titulo} tabIndex={-1}>{producto.nombre} · Lotes</h2><button onClick={alCerrar}>Cerrar detalle</button>
   </div>
     <Tabla columnas={['Lote', 'Ingreso', 'Disponibles', '']}
       filas={lotes.map(lote => ({ id: lote.id, celdas: ['#' + lote.id, FormatearFecha(lote.fechaIngreso), lote.cantidad,
@@ -42,6 +44,9 @@ export function DetalleProducto({ elemento, alCerrar, alCambiar }) {
         <div className="filtros"><Campo etiqueta="Cantidad"><input type="number" name="cantidad" min="1" max="2147483647" required /></Campo>
           <Campo etiqueta="Fecha de ingreso"><input type="date" name="fechaIngreso" defaultValue={Hoy()} max={Hoy()} required /></Campo></div>
       </Formulario>
+    </div>
+    <details className="panel-plegable"><summary>Precio, costo y proveedores</summary>
+    <div className="formularios-detalle">
       <Formulario etiqueta="Actualizar precio" alEnviar={async formulario => {
         await Solicitar('/products/' + producto.id + '/price', { metodo: 'PUT', cuerpo: { precio: Number(formulario.get("precio")) } });
         alCambiar();
@@ -67,5 +72,6 @@ export function DetalleProducto({ elemento, alCerrar, alCambiar }) {
         filas={contactos.map((proveedor, indice) => ({ id: indice, celdas: [proveedor.nombre, proveedor.telefono, proveedor.correo, proveedor.ubicacion] }))}
         vacio="Este producto no tiene proveedores asociados." />}</VistaConsulta>
     </div></div>
+    </details>
   </section>;
 }

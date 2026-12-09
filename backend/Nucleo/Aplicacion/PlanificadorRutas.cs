@@ -8,7 +8,6 @@ internal static class PlanificadorRutas
     private const double RADIO_TIERRA_KM = 6371;
     private const double FACTOR_DESVIO = 1.25;
     private const double VELOCIDAD_KM_H = 30;
-    private const int MINUTOS_ENTREGA = 10;
 
     internal static PlanRutas Calcular(DateOnly fecha, DepositoReparto deposito,
         TimeOnly salida, TimeOnly regresoLimite, IReadOnlyList<string> vehiculos, IReadOnlyList<Pedido> pedidos)
@@ -25,6 +24,11 @@ internal static class PlanificadorRutas
             || (pedidosNormales.Count == pedidosOptimizados.Count
                 && optimizada.Rutas.Sum(ruta => ruta.MinutosViaje) > normal.Rutas.Sum(ruta => ruta.MinutosViaje)))
             optimizada = normal;
+        var refinada = Refinar(pedidos.Where(pedido => optimizada.Rutas.Any(ruta => ruta.Paradas.Any(parada => parada.PedidoId == pedido.Id))).ToArray(),
+            punto, salida, regresoLimite, vehiculos);
+        if (refinada is not null && (refinada.Sum(ruta => ruta.MinutosViaje), refinada.Sum(ruta => ruta.Kilometros))
+            .CompareTo((optimizada.Rutas.Sum(ruta => ruta.MinutosViaje), optimizada.Rutas.Sum(ruta => ruta.Kilometros))) < 0)
+            optimizada = (refinada, optimizada.SinRuta);
 
         return new PlanRutas(fecha, deposito.Nombre, punto.Latitud, punto.Longitud,
             optimizada.Rutas, optimizada.SinRuta, normal.Rutas, normal.SinRuta);
@@ -77,7 +81,10 @@ internal static class PlanificadorRutas
 
             if (mejorRuta is null)
             {
-                sinRuta.Add(new EntregaSinRuta(pedido.Id, pedido.Cliente.Nombre, "No encaja en las franjas y el horario de regreso de la propuesta."));
+                var disponibles = Math.Max(0, (int)(regresoLimite.ToTimeSpan() - salida.ToTimeSpan()).TotalMinutes);
+                sinRuta.Add(new EntregaSinRuta(pedido.Id, pedido.Cliente.Nombre,
+                    $"No alcanza el tiempo: entre la salida ({salida:HH\\:mm}) y el regreso límite ({regresoLimite:HH\\:mm}) quedan {disponibles} min, " +
+                    "y no cabe esta parada con el trayecto, los 10 min de entrega y el regreso a la bodega."));
                 continue;
             }
 
@@ -86,6 +93,51 @@ internal static class PlanificadorRutas
         }
 
         return (propuestas.OfType<RutaPropuesta>().ToArray(), sinRuta);
+    }
+
+    // La inserción golosa puede quedar en un reparto peor; con pocas paradas se prueban todos los repartos y órdenes.
+    // shortcut: búsqueda exhaustiva solo hasta MAXIMO_PARADAS_EXHAUSTIVO, usar búsqueda local o un solver con más paradas.
+    private const int MAXIMO_PARADAS_EXHAUSTIVO = 7;
+
+    private static RutaPropuesta[]? Refinar(IReadOnlyList<Pedido> servidos, (double Latitud, double Longitud) deposito,
+        TimeOnly salida, TimeOnly regresoLimite, IReadOnlyList<string> vehiculos)
+    {
+        if (servidos.Count < 2 || servidos.Count > MAXIMO_PARADAS_EXHAUSTIVO)
+            return null;
+        var listas = vehiculos.Select(_ => new List<Pedido>()).ToArray();
+        var actuales = new RutaPropuesta?[vehiculos.Count];
+        RutaPropuesta[]? mejor = null;
+        var mejorValor = (Minutos: int.MaxValue, Kilometros: double.PositiveInfinity);
+
+        void Buscar(int indice)
+        {
+            if (indice == servidos.Count)
+            {
+                var rutas = actuales.OfType<RutaPropuesta>().ToArray();
+                var valor = (Minutos: rutas.Sum(ruta => ruta.MinutosViaje), Kilometros: rutas.Sum(ruta => ruta.Kilometros));
+                if (valor.CompareTo(mejorValor) < 0)
+                    (mejor, mejorValor) = (rutas, valor);
+                return;
+            }
+            for (var vehiculo = 0; vehiculo < vehiculos.Count; vehiculo++)
+                for (var posicion = 0; posicion <= listas[vehiculo].Count; posicion++)
+                {
+                    listas[vehiculo].Insert(posicion, servidos[indice]);
+                    // Agregar paradas nunca adelanta a las demás: una ruta inviable no se vuelve viable.
+                    var candidata = Simular(vehiculos[vehiculo], listas[vehiculo], deposito, salida, regresoLimite);
+                    if (candidata is not null)
+                    {
+                        var previa = actuales[vehiculo];
+                        actuales[vehiculo] = candidata;
+                        Buscar(indice + 1);
+                        actuales[vehiculo] = previa;
+                    }
+                    listas[vehiculo].RemoveAt(posicion);
+                }
+        }
+
+        Buscar(0);
+        return mejor;
     }
 
     private static RutaPropuesta? Simular(string vehiculo, IReadOnlyList<Pedido> pedidos, (double Latitud, double Longitud) deposito,
@@ -109,7 +161,7 @@ internal static class PlanificadorRutas
             if (hora < inicioVentana)
                 hora = inicioVentana;
 
-            var finServicio = hora + TimeSpan.FromMinutes(MINUTOS_ENTREGA);
+            var finServicio = hora + TimeSpan.FromMinutes(Reglas.MINUTOS_SERVICIO_ENTREGA);
             if (finServicio > entrega.VentanaFin!.Value.ToTimeSpan())
                 return null;
 

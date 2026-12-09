@@ -14,7 +14,7 @@ import { Hoy } from '../../Compartido/Formato/Hoy';
 
 export function Pedidos({ parametros, filtrar }) {
   const pedidos = useConsulta('/orders');
-  const [mostrarNuevo, establecerMostrarNuevo] = useState(false);
+  const [mostrarNuevo, establecerMostrarNuevo] = useState(parametros.has('nuevo'));
   const busqueda = parametros.get('q') || '';
   const estado = LeerCodigoEstado(parametros.get('estado') || '');
   function Coincide(pedido) {
@@ -33,11 +33,6 @@ export function Pedidos({ parametros, filtrar }) {
       const promedio = entregados.length ? entregados.reduce((suma, pedido) => suma + pedido.total, 0) / entregados.length : null;
       const filtrados = elementos.filter(Coincide);
       return <>
-      <Indicadores entradas={[
-        ['Pedidos este mes', FormatearNumero(deEsteMes.length), 'Todos los estados', '▤'],
-        ['Pendientes', FormatearNumero(elementos.filter(pedido => pedido.estado === 'Pendiente').length), 'Por preparar', '◷'],
-        ['Valor promedio', FormatearMoneda(promedio), 'Pedidos entregados este mes', '₡'],
-      ]} />
       <section className="panel panel-listado">
       <div className="filtros">
         <Campo etiqueta="Buscar pedido"><input type="search" placeholder="Número, cliente o producto" value={busqueda}
@@ -47,6 +42,11 @@ export function Pedidos({ parametros, filtrar }) {
       </div>
       <TablaPedidos pedidos={filtrados} busqueda={parametros.toString()} paginada />
     </section>
+      <Indicadores entradas={[
+        ['Pedidos este mes', FormatearNumero(deEsteMes.length), 'Todos los estados', '▤'],
+        ['Pendientes', FormatearNumero(elementos.filter(pedido => pedido.estado === 'Pendiente').length), 'Por preparar', '◷'],
+        ['Valor promedio', FormatearMoneda(promedio), 'Pedidos entregados este mes', '₡'],
+      ]} />
     </>;
   }}</VistaConsulta>
   </>;

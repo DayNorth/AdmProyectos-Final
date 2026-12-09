@@ -35,7 +35,6 @@ internal static class PreparacionBaseDatos
             return;
 
         await HistoricoDemostracion.Completar(baseDatos, hoy);
-        await EntregasDemostracion.Completar(baseDatos, hoy);
         await RutasDemostracion.Completar(baseDatos, hoy);
         await ReportesDemostracion.Completar(baseDatos, hoy);
         await InventarioDemostracion.Completar(baseDatos, hoy);

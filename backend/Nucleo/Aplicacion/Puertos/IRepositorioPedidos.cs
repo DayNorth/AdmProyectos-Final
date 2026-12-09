@@ -7,6 +7,8 @@ public interface IRepositorioPedidos
     Task<T> EjecutarEnTransaccion<T>(Func<Task<T>> operacion, CancellationToken cancelacion);
     Task<Pedido?> BuscarPorClave(Guid claveConfirmacion, CancellationToken cancelacion);
     Task<Pedido?> BuscarPedido(int pedidoId, CancellationToken cancelacion);
+    Task<IReadOnlyList<Pedido>> EntregasPendientes(DateOnly fecha, CancellationToken cancelacion);
+    Task<IReadOnlyList<string>> VehiculosOcupadosExpress(CancellationToken cancelacion);
     Task<Cliente?> BuscarCliente(int clienteId, CancellationToken cancelacion);
     Task<IReadOnlyList<Producto>> BuscarProductos(int[] productosId, CancellationToken cancelacion);
     Task<IReadOnlyList<Lote>> BuscarLotesDisponibles(int[] productosId, CancellationToken cancelacion);

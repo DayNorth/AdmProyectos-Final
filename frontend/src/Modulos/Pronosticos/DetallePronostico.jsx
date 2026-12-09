@@ -5,9 +5,9 @@ import { Tabla } from '../../Compartido/Componentes/Tabla';
 export function DetallePronostico({ producto }) {
   return <details className="panel pronosticos-detalle">
     <summary>Datos del pronóstico · {producto.producto}</summary>
-    <p>Evaluación del promedio reciente en {producto.semanasEvaluadas} semanas ordinarias.
+    <p>Evaluación del método (nivel reciente × índice estacional) en {producto.semanasEvaluadas} semanas ordinarias.
       Error absoluto medio: {FormatearNumero(producto.errorAbsolutoMedio)} unidades.
-      Referencia de última semana: {FormatearNumero(producto.errorUltimaSemana)} unidades.</p>
+      Referencia de repetir la semana anterior: {FormatearNumero(producto.errorUltimaSemana)} unidades.</p>
     <h3>Pronóstico semanal</h3>
     <Tabla columnas={['Semana del', 'Unidades estimadas', 'Método']}
       filas={producto.proyecciones.map(punto => ({ id: punto.semana, celdas: [

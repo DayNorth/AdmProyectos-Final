@@ -12,7 +12,9 @@ export function DetalleCliente({ id, parametros }) {
   return <>
     <a className="volver" href={'#/clientes' + (parametros.size ? '?' + parametros : '')}>← Volver a clientes</a>
     <VistaConsulta consulta={consulta}>{({ cliente, pedidos, totalCompras }) => <>
-      <TituloPagina titulo={cliente.nombre} descripcion="Ficha del cliente" />
+      <TituloPagina titulo={cliente.nombre} descripcion="Ficha del cliente">
+        <a className="boton principal" href={'#/pedidos?nuevo=1&cliente=' + cliente.id}>Crear pedido para este cliente</a>
+      </TituloPagina>
       <section className="panel">
         <h2>Datos de contacto</h2>
         <dl className="datos-contacto">
@@ -23,7 +25,7 @@ export function DetalleCliente({ id, parametros }) {
           <div><dt>Compras entregadas</dt><dd>{FormatearMoneda(totalCompras)}</dd></div>
         </dl>
       </section>
-      <section className="panel"><h2>Historial de pedidos</h2><TablaPedidos pedidos={pedidos} busqueda={busqueda.toString()} /></section>
+      <section className="panel"><h2>Historial de pedidos</h2><TablaPedidos pedidos={pedidos} busqueda={busqueda.toString()} paginada sinCliente /></section>
     </>}</VistaConsulta>
   </>;
 }

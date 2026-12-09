@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using PetaloVerde.Nucleo.Dominio;
 
 namespace PetaloVerde.Api.Persistencia;
@@ -16,34 +15,20 @@ internal static class EntregasDemostracion
 
     internal static IEnumerable<Guid> ClavesPedidos() => EJEMPLOS.Select(ejemplo => ejemplo.Clave);
 
-    internal static async Task Completar(ContextoPiloto baseDatos, DateOnly hoy)
-    {
-        var claveInicial = EJEMPLOS[0].Clave;
-        if (await baseDatos.Pedidos.AnyAsync(pedido => pedido.ClaveConfirmacion == claveInicial))
-            return;
+    internal static IEnumerable<Pedido> CrearSeguimientoDeHoy(DateOnly hoy, Producto producto, IReadOnlyList<Cliente> clientes) =>
+        CrearPedidos(hoy, producto, null, clientes, seguimientoDeHoy: true);
 
-        var producto = await baseDatos.Productos.FirstOrDefaultAsync(registro => registro.Nombre == "Eucalipto");
-        string[] correos = ["ana@example.test", "laura.rojas@example.test", "lucia.mora@example.test", "diego.vargas@example.test"];
-        var clientes = await baseDatos.Clientes.Where(cliente => correos.Contains(cliente.Correo))
-            .OrderBy(cliente => cliente.Correo).ToListAsync();
-        if (producto is null || clientes.Count == 0)
-            return;
-
-        // El lote ya está reservado en su totalidad por estos pedidos de demostración.
-        var lote = new Lote { ProductoId = producto.Id, FechaIngreso = hoy.AddDays(-2), Cantidad = 0 };
-        baseDatos.Lotes.Add(lote);
-        await baseDatos.SaveChangesAsync();
-        baseDatos.Pedidos.AddRange(CrearPedidos(hoy, producto, lote.Id, clientes));
-    }
-
-    internal static IReadOnlyList<Pedido> CrearPedidos(DateOnly hoy, Producto producto, int loteId, IReadOnlyList<Cliente> clientes) =>
-        EJEMPLOS.Select((ejemplo, indice) =>
+    internal static IReadOnlyList<Pedido> CrearPedidos(DateOnly hoy, Producto producto, int? loteId, IReadOnlyList<Cliente> clientes,
+        bool seguimientoDeHoy = false) =>
+        EJEMPLOS.Where(ejemplo => !seguimientoDeHoy || ejemplo.Estado is EstadoPedido.EnCamino or EstadoPedido.Entregado)
+        .Select((ejemplo, indice) =>
         {
             var cliente = clientes[indice % clientes.Count];
-            var fechaProgramada = hoy.AddDays(ejemplo.Dias);
+            var fechaProgramada = seguimientoDeHoy ? hoy : hoy.AddDays(ejemplo.Dias);
             return new Pedido
             {
-                ClaveConfirmacion = ejemplo.Clave, ClienteId = cliente.Id, Canal = ejemplo.Canal,
+                ClaveConfirmacion = seguimientoDeHoy ? RutasDemostracion.ClavePorFecha(ejemplo.Clave, hoy) : ejemplo.Clave,
+                ClienteId = cliente.Id, Canal = ejemplo.Canal,
                 FechaPedido = ejemplo.Dias < 0 ? fechaProgramada : hoy,
                 Estado = ejemplo.Estado, Total = UNIDADES_POR_PEDIDO * producto.Precio,
                 Lineas =
@@ -51,7 +36,8 @@ internal static class EntregasDemostracion
                     new LineaPedido
                     {
                         ProductoId = producto.Id, Cantidad = UNIDADES_POR_PEDIDO, PrecioUnitario = producto.Precio,
-                        Asignaciones = [new AsignacionLote { LoteId = loteId, Cantidad = UNIDADES_POR_PEDIDO }]
+                        CostoUnitario = CostosDemostracion.Calcular(producto.Nombre, producto.Categoria, hoy), CostoSimulado = true,
+                        Asignaciones = loteId is int id ? [new AsignacionLote { LoteId = id, Cantidad = UNIDADES_POR_PEDIDO }] : []
                     }
                 ],
                 Entrega = new Entrega

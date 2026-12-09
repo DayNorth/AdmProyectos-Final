@@ -14,7 +14,6 @@ export function Reportes() {
   const [periodo, establecerPeriodo] = useState(PeriodoActual);
   const filtros = new URLSearchParams({ from: periodo.desde, to: periodo.hasta }).toString();
   const consulta = useConsulta('/reports?' + filtros);
-  const inventario = useConsulta('/inventory');
 
   return <>
     <TituloPagina titulo="Reportes" descripcion="Analizá las ventas y el inventario de Pétalo Verde.">
@@ -37,24 +36,12 @@ export function Reportes() {
           segmentos={resumen.porCategoria.map(categoria => ({ etiqueta: categoria.categoria, valor: categoria.ventas }))}
           formatear={valor => FormatearNumero(100 * valor / resumen.ventas) + '%'} />
       </div>
-      <div className="resumen-columnas">
-        <section className="panel"><div className="encabezado-seccion"><div><h2>Productos más vendidos</h2><small>Clasificación por ingresos reconocidos</small></div></div>
+      <div>
+        <section className="panel"><div className="encabezado-seccion"><div><h2>Productos con mayores ingresos</h2><small>Clasificación por ingresos reconocidos</small></div></div>
           {resumen.porProducto?.length ? <ol className="ranking-ventas">{resumen.porProducto.slice(0, 5).map(producto =>
             <li key={producto.productoId}><div><strong>{producto.producto}</strong><small>{FormatearNumero(producto.cantidad)} uds.</small></div>
               <strong>{FormatearMoneda(producto.ventas)}</strong></li>,
           )}</ol> : <SinResultados>Sin productos vendidos en el período.</SinResultados>}
-        </section>
-        <section className="panel panel-salud">
-          <div className="encabezado-seccion"><div><h2>Estado del inventario</h2><small>Existencias actuales del catálogo</small></div></div>
-          <VistaConsulta consulta={inventario}>{productos => {
-            const alertas = productos.filter(producto => producto.disponible < producto.producto.stockMinimo).length;
-            return productos.length ? <>
-              <strong className="salud-cifra">{FormatearNumero(100 * (productos.length - alertas) / productos.length)}%</strong>
-              <p>Productos en el mínimo o por encima</p>
-              <progress aria-label="Porcentaje de productos con stock suficiente" max={productos.length} value={productos.length - alertas} />
-              <a href="#/inventario?alerta=1">{alertas} productos por debajo del mínimo</a>
-            </> : <SinResultados>Sin productos registrados.</SinResultados>;
-          }}</VistaConsulta>
         </section>
       </div>
     </>}</VistaConsulta>

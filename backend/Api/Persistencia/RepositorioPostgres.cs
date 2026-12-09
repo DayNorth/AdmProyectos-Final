@@ -89,6 +89,14 @@ internal sealed class RepositorioPostgres(ContextoPiloto baseDatos) : IRepositor
                 && pedido.Entrega != null && pedido.Entrega.FechaProgramada == fecha && pedido.Entrega.Estado == EstadoPedido.Pendiente)
             .ToListAsync(cancelacion);
 
+    public Task<IReadOnlyList<Pedido>> EntregasPendientes(DateOnly fecha, CancellationToken cancelacion) =>
+        PedidosEntregaPendiente(fecha, cancelacion);
+
+    public async Task<IReadOnlyList<string>> VehiculosOcupadosExpress(CancellationToken cancelacion) =>
+        await baseDatos.Set<Entrega>().AsNoTracking()
+            .Where(entrega => entrega.VehiculoExpress != null && entrega.RegresoBodega == null)
+            .Select(entrega => entrega.VehiculoExpress!).Distinct().ToListAsync(cancelacion);
+
     public async Task<IReadOnlyList<Pedido>> Pedidos(DateOnly? desde, DateOnly? hasta, int? clienteId, CancellationToken cancelacion)
     {
         var consulta = ConsultarPedidos().AsNoTracking();

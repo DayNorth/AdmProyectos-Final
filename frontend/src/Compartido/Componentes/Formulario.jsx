@@ -1,22 +1,26 @@
 import { useState } from 'react';
 
-export function Formulario({ alEnviar, etiqueta, children: hijos }) {
+export function Formulario({ alEnviar, etiqueta, deshabilitado = false, etiquetaEnCurso = 'Guardando…', clase, acciones, children: hijos }) {
   const [error, establecerError] = useState('');
   const [enCurso, establecerEnCurso] = useState(false);
   async function Enviar(evento) {
     evento.preventDefault();
-    if (enCurso) return;
+    if (enCurso || deshabilitado) return;
+    const datos = new FormData(evento.currentTarget);
     establecerError('');
     establecerEnCurso(true);
-    try { await alEnviar(new FormData(evento.currentTarget)); }
+    try { await alEnviar(datos); }
     catch (fallo) { establecerError(fallo.message); }
     finally { establecerEnCurso(false); }
   }
-  return <form onSubmit={Enviar}>
+  return <form className={clase} onSubmit={Enviar}>
     <fieldset disabled={enCurso}>
       {hijos}
       {error && <p className="fallo" role="alert">{error}</p>}
-      <button className="principal" type="submit">{enCurso ? 'Guardando…' : etiqueta}</button>
+      <div className="acciones">
+        <button className="principal" type="submit" disabled={deshabilitado}>{enCurso ? etiquetaEnCurso : etiqueta}</button>
+        {acciones}
+      </div>
     </fieldset>
   </form>;
 }

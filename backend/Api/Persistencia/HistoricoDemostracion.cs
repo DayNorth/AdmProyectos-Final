@@ -81,7 +81,9 @@ internal static class HistoricoDemostracion
     {
         var azar = new Random(semana.DayNumber);
         var temporada = CalendarioDemanda.Temporada(semana);
-        var cantidadPedidos = azar.Next(4, 8) + (temporada is null ? 0 : 4);
+        // Estacionalidad mensual simulada: abril a junio vende más y enero y septiembre menos.
+        var ajusteMes = semana.AddDays(3).Month switch { >= 4 and <= 6 => 3, 1 or 9 => -1, _ => 0 };
+        var cantidadPedidos = azar.Next(4, 8) + ajusteMes + (temporada is null ? 0 : 4);
         for (var indice = 0; indice < cantidadPedidos; indice++)
         {
             var lineas = new List<LineaPedido>();
@@ -101,6 +103,9 @@ internal static class HistoricoDemostracion
                 {
                     CalendarioDemanda.FIN_DE_ANO => producto.Nombre == "Rosas blancas" ? 3 : 1,
                     CalendarioDemanda.NAVIDAD => producto.Nombre == "Eucalipto" ? 3 : 1,
+                    CalendarioDemanda.SAN_VALENTIN => producto.Nombre == "Rosas blancas" ? 3 : 0,
+                    CalendarioDemanda.DIA_DE_LA_MADRE => 2,
+                    CalendarioDemanda.DIA_DEL_PADRE => producto.Nombre == "Eucalipto" ? 2 : 0,
                     _ => 0
                 };
                 lineas.Add(new LineaPedido

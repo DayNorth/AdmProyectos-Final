@@ -21,6 +21,13 @@ internal sealed class RepositorioPedidosPrueba(DateOnly hoy) : IRepositorioPedid
     public Task<Cliente?> BuscarCliente(int id, CancellationToken cancelacion) => Task.FromResult<Cliente?>(id == cliente.Id ? cliente : null);
     public Task<Pedido?> BuscarPorClave(Guid clave, CancellationToken cancelacion) => Task.FromResult(pedidos.SingleOrDefault(pedido => pedido.ClaveConfirmacion == clave));
     public Task<Pedido?> BuscarPedido(int id, CancellationToken cancelacion) => Task.FromResult(pedidos.SingleOrDefault(pedido => pedido.Id == id));
+    public Task<IReadOnlyList<Pedido>> EntregasPendientes(DateOnly fecha, CancellationToken cancelacion) =>
+        Task.FromResult<IReadOnlyList<Pedido>>(pedidos.Where(pedido => pedido.Entrega is { Estado: EstadoPedido.Pendiente } entrega
+            && entrega.FechaProgramada == fecha && pedido.Estado is EstadoPedido.Pendiente or EstadoPedido.EnPreparacion).ToArray());
+    public Task<IReadOnlyList<string>> VehiculosOcupadosExpress(CancellationToken cancelacion) =>
+        Task.FromResult<IReadOnlyList<string>>(pedidos.Select(pedido => pedido.Entrega)
+            .Where(entrega => entrega is { VehiculoExpress: not null, RegresoBodega: null })
+            .Select(entrega => entrega!.VehiculoExpress!).Distinct().ToArray());
     public Task<IReadOnlyList<Producto>> BuscarProductos(int[] ids, CancellationToken cancelacion) =>
         Task.FromResult<IReadOnlyList<Producto>>(Productos.Where(producto => ids.Contains(producto.Id)).ToArray());
     public Task<IReadOnlyList<Lote>> BuscarLotesDisponibles(int[] ids, CancellationToken cancelacion) =>
