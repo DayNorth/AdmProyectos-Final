@@ -3,7 +3,7 @@ import { EscribirCodigoEstado, LeerCodigoEstado } from '../../Servicios/Contrato
 import { useConsulta } from '../../Servicios/useConsulta';
 import { TituloPagina } from '../../Compartido/Componentes/TituloPagina';
 import { Campo } from '../../Compartido/Componentes/Campo';
-import { Indicadores } from '../../Compartido/Componentes/Indicadores';
+import { Tabla } from '../../Compartido/Componentes/Tabla';
 import { VistaConsulta } from '../../Compartido/Componentes/VistaConsulta';
 import { TablaPaginada } from '../../Compartido/Componentes/TablaPaginada';
 import { FormatearFecha } from '../../Compartido/Formato/FormatearFecha';
@@ -12,7 +12,6 @@ import { Hoy } from '../../Compartido/Formato/Hoy';
 import { EtiquetaEstado } from '../../Compartido/Componentes/EtiquetaEstado';
 import { AccionesPedido } from '../Pedidos/AccionesPedido';
 import { PlanificacionRutas } from './PlanificacionRutas';
-import { FranjaEntrega } from './FranjaEntrega';
 
 const FILTROS = [['', 'Todos'], ['Pendiente', 'Pendiente'], ['EnCamino', 'En camino'], ['Entregado', 'Entregado']];
 
@@ -28,7 +27,7 @@ export function Entregas({ parametros, filtrar }) {
   busqueda.set('origen', 'entregas');
 
   return <>
-    <TituloPagina titulo="Entregas" descripcion="Coordiná el despacho y consultá el estado de cada entrega.">
+    <TituloPagina titulo="Entregas" descripcion="Qué sale, a qué hora y en qué estado está cada entrega.">
       <div className="acciones">
         <Campo etiqueta="Fecha programada"><input type="date" value={fecha}
           onChange={evento => filtrar('fecha', evento.target.value || 'todas')} /></Campo>
@@ -42,42 +41,62 @@ export function Entregas({ parametros, filtrar }) {
       cargando={!consulta.datos && !consulta.error} fecha={fechaReparto} alGuardar={consulta.Recargar} />}
     <VistaConsulta consulta={consulta}>{pedidos => {
       const delDia = pedidos.filter(({ entrega }) => !fecha || entrega.fechaProgramada === fecha);
-      const enCamino = delDia.filter(({ entrega }) => entrega.estado === 'EnCamino');
-      const pendientes = delDia.filter(({ entrega }) => entrega.estado === 'Pendiente');
-      const filtrados = delDia.filter(({ entrega }) => (entrega.franja === 'express') === express
-        && (!estado || entrega.estado === estado));
-      const cuando = fecha === Hoy() ? 'de hoy' : fecha ? 'del ' + FormatearFecha(fecha) : 'de todas las fechas';
-      return <>
-        <Indicadores entradas={[
-          ['Entregas ' + cuando, FormatearNumero(delDia.length), delDia.filter(({ entrega }) => entrega.estado === 'Entregado').length + ' completadas', '▦'],
-          ['En camino', FormatearNumero(enCamino.length), new Set(enCamino.map(({ entrega }) => entrega.responsable)).size + ' responsables en reparto', '⇢'],
-          ['Pendientes', FormatearNumero(pendientes.length), 'En espera de despacho', '◷'],
-        ]} />
-        <section className="panel panel-listado">
-          <div className="filtros filtros-entregas">
-            <div className="segmentos" role="group" aria-label="Tipo de entrega">
-              <button type="button" aria-pressed={!express} onClick={() => filtrar('modo', '')}>Programadas</button>
-              <button type="button" aria-pressed={express} onClick={() => filtrar('modo', 'express')}>Express</button>
-            </div>
-            <div className="segmentos" role="group" aria-label="Filtrar por estado">
-              {FILTROS.map(([codigo, etiqueta]) => <button type="button" key={codigo} aria-pressed={estado === codigo}
-                onClick={() => filtrar('estado', EscribirCodigoEstado(codigo))}>{etiqueta}</button>)}
-            </div>
+      const delModo = delDia.filter(({ entrega }) => (entrega.franja === 'express') === express);
+      const cuenta = codigo => delModo.filter(({ entrega }) => !codigo || entrega.estado === codigo).length;
+      const filtrados = delModo.filter(({ entrega }) => !estado || entrega.estado === estado)
+        .sort((a, b) => (a.entrega.estado === 'Entregado') - (b.entrega.estado === 'Entregado')
+          || a.entrega.fechaProgramada.localeCompare(b.entrega.fechaProgramada)
+          || (a.entrega.horaProgramada ?? '').localeCompare(b.entrega.horaProgramada ?? '') || a.id - b.id);
+      const cuando = fecha === Hoy() ? 'hoy' : fecha ? 'el ' + FormatearFecha(fecha) : 'en total';
+      const agrupar = !!fecha && !express;
+      const grupos = agrupar ? Agrupar(filtrados) : [];
+      const columnas = ['Hora', 'Cliente y dirección', 'Estado', 'Acción'];
+      const Fila = pedido => ({ id: pedido.id, celdas: [
+        <strong>{agrupar ? Hora(pedido.entrega) : express ? 'Express' : FormatearFecha(pedido.entrega.fechaProgramada) + ' · ' + Hora(pedido.entrega)}</strong>,
+        <><a href={'#/pedidos/' + pedido.id + '?' + busqueda}><strong>{pedido.cliente.nombre}</strong> · #{pedido.id}</a>
+          <small>{pedido.entrega.direccion}</small></>,
+        <><EtiquetaEstado estado={pedido.entrega.estado === 'Pendiente' && ['EnPreparacion', 'ListoParaEntrega'].includes(pedido.estado)
+          ? pedido.estado : pedido.entrega.estado} />
+          {pedido.entrega.vehiculoExpress && !pedido.entrega.regresoBodega && <small>{pedido.entrega.vehiculoExpress} fuera de bodega</small>}</>,
+        pedido.entrega.estado === 'Entregado' && (!pedido.entrega.vehiculoExpress || pedido.entrega.regresoBodega) ? <small>✓ Completada</small>
+          : <AccionesPedido pedido={pedido} alCambiar={consulta.Recargar} soloEntrega />,
+      ] });
+      return <section className="panel panel-listado">
+        <div className="filtros filtros-entregas">
+          <div className="segmentos" role="group" aria-label="Tipo de entrega">
+            <button type="button" aria-pressed={!express} onClick={() => filtrar('modo', '')}>Programadas</button>
+            <button type="button" aria-pressed={express} onClick={() => filtrar('modo', 'express')}>Express</button>
           </div>
-          <TablaPaginada key={parametros.toString()} columnas={['Pedido', 'Destino', 'Entrega programada', 'Estado', 'Acción']}
-            filas={filtrados.map(pedido => ({ id: pedido.id, celdas: [
-              <a href={'#/pedidos/' + pedido.id + '?' + busqueda}>#{pedido.id}</a>,
-              <><strong>{pedido.cliente.nombre}</strong><small>{pedido.entrega.direccion}</small></>,
-              <><strong>{FormatearFecha(pedido.entrega.fechaProgramada)} · {FranjaEntrega(pedido.entrega)}</strong>
-                {pedido.entrega.responsable !== 'Sin asignar' && <small>{pedido.entrega.responsable}</small>}</>,
-              <><EtiquetaEstado estado={pedido.entrega.estado === 'Pendiente' && pedido.estado === 'EnPreparacion'
-                ? pedido.estado : pedido.entrega.estado} />
-                {pedido.entrega.vehiculoExpress && !pedido.entrega.regresoBodega && <small>{pedido.entrega.vehiculoExpress} fuera de bodega</small>}</>,
-              pedido.entrega.estado === 'Entregado' && (!pedido.entrega.vehiculoExpress || pedido.entrega.regresoBodega) ? <small>✓ Completada</small>
-                : <AccionesPedido pedido={pedido} alCambiar={consulta.Recargar} soloEntrega />,
-            ] }))} />
-        </section>
-      </>;
+          <div className="segmentos" role="group" aria-label="Filtrar por estado">
+            {FILTROS.map(([codigo, etiqueta]) => <button type="button" key={codigo} aria-pressed={estado === codigo}
+              onClick={() => filtrar('estado', EscribirCodigoEstado(codigo))}>{etiqueta} · {cuenta(codigo)}</button>)}
+          </div>
+        </div>
+        <p className="resumen-entregas" role="status">
+          {FormatearNumero(cuenta(''))} {cuenta('') === 1 ? 'entrega' : 'entregas'} {cuando}: {cuenta('Pendiente')} por salir, {cuenta('EnCamino')} en camino, {cuenta('Entregado')} completadas.
+        </p>
+        {agrupar && grupos.length > 0 ? grupos.map(grupo => <section className="grupo-franja" key={grupo.clave} aria-label={grupo.titulo}>
+          <h3>{grupo.titulo} <small>{grupo.horario && grupo.horario + ' · '}{grupo.pedidos.filter(({ entrega }) => entrega.estado !== 'Entregado').length} por completar</small></h3>
+          <Tabla columnas={columnas} filas={grupo.pedidos.map(Fila)} />
+        </section>) : <TablaPaginada key={parametros.toString()} columnas={columnas} filas={filtrados.map(Fila)}
+          vacio="No hay entregas con estos filtros." />}
+      </section>;
     }}</VistaConsulta>
   </>;
+}
+
+const NOMBRES_FRANJA = { manana: 'Mañana', mediodia: 'Mediodía', tarde: 'Tarde' };
+
+function Hora({ horaProgramada }) { return horaProgramada?.slice(0, 5) ?? '—'; }
+
+// Una sección por franja, en orden del día; lo que no tiene franja va al final.
+function Agrupar(pedidos) {
+  const porClave = Map.groupBy(pedidos, ({ entrega }) => entrega.franjaOperativa ?? entrega.franja ?? '');
+  return Object.keys(NOMBRES_FRANJA).concat('').filter(clave => porClave.has(clave)).map(clave => {
+    const lista = porClave.get(clave);
+    const inicios = lista.map(({ entrega }) => entrega.ventanaInicio).filter(Boolean).sort();
+    const fines = lista.map(({ entrega }) => entrega.ventanaFin).filter(Boolean).sort();
+    return { clave, pedidos: lista, titulo: NOMBRES_FRANJA[clave] ?? 'Sin franja asignada',
+      horario: clave && inicios.length ? inicios[0].slice(0, 5) + '–' + fines.at(-1).slice(0, 5) : '' };
+  });
 }

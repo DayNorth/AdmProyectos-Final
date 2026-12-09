@@ -70,10 +70,12 @@ const CAMPOS_HTTP = {
 const CODIGOS_HTTP = {
   Pendiente: 'Pending',
   EnPreparacion: 'Preparing',
+  ListoParaEntrega: 'Ready',
   EnCamino: 'OnTheWay',
   Entregado: 'Delivered',
   Cancelado: 'Cancelled',
   Preparar: 'Prepare',
+  MarcarListo: 'MarkReady',
   Iniciar: 'Start',
   Completar: 'Complete',
   Cancelar: 'Cancel',

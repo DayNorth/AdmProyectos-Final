@@ -74,7 +74,7 @@ internal static class RutasDemostracion
         {
             ClaveConfirmacion = fechaAgenda is DateOnly fecha ? ClavePorFecha(parada.Clave, fecha, serie) : parada.Clave,
             Cliente = clientes[indice % clientes.Count], ClienteId = clientes[indice % clientes.Count].Id,
-            FechaPedido = hoy, Canal = "WhatsApp", Estado = EstadoPedido.EnPreparacion, Total = producto.Precio,
+            FechaPedido = hoy, Canal = "WhatsApp", Estado = EstadoPedido.ListoParaEntrega, Total = producto.Precio,
             Lineas = [new LineaPedido
             {
                 ProductoId = producto.Id, Cantidad = 1, PrecioUnitario = producto.Precio,

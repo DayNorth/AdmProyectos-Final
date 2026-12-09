@@ -53,7 +53,7 @@ internal static class VerificarRutas
         var datos = new DatosPlanificacionEntrega(9.864, -83.92, new TimeOnly(8, 40), new TimeOnly(9, 5));
         await servicio.GuardarPlanificacion(sinDatos.Id, datos, CancellationToken.None);
         if (sinDatos.Entrega is not { } configurada || configurada.Latitud != datos.Latitud || configurada.VentanaFin != datos.VentanaFin
-            || configurada.Responsable != "Despacho" || sinDatos.Estado != EstadoPedido.EnPreparacion)
+            || configurada.Responsable != "Despacho" || sinDatos.Estado != EstadoPedido.ListoParaEntrega)
             throw new InvalidOperationException("Guardar la ubicación y franja debe conservar el estado y el responsable.");
 
         var sinBodega = new ServicioRutas(new ConsultasRutasPrueba(pedidos), repositorio, reloj, deposito with { Longitud = null });
@@ -173,7 +173,7 @@ internal static class VerificarRutas
 
     private static Pedido CrearPedido(Cliente cliente, DateOnly fecha, double? longitud) => new()
     {
-        ClienteId = cliente.Id, Cliente = cliente, FechaPedido = fecha, Canal = "Local", Estado = EstadoPedido.EnPreparacion,
+        ClienteId = cliente.Id, Cliente = cliente, FechaPedido = fecha, Canal = "Local", Estado = EstadoPedido.ListoParaEntrega,
         Entrega = new Entrega
         {
             Direccion = cliente.Direccion, FechaProgramada = fecha, HoraProgramada = new TimeOnly(8, 40), Responsable = "Despacho",

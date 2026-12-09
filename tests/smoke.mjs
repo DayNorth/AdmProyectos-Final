@@ -36,6 +36,7 @@ const cliente = await Consultar('/customers', 'POST', {
 });
 asegurar.equal((await Consultar('/customers/' + cliente.id)).orders.length, 0);
 const hoy = new Date(Date.now() - 6 * 3600000).toISOString().slice(0, 10);
+const manana = new Date(Date.now() - 6 * 3600000 + 86400000).toISOString().slice(0, 10); // las franjas de hoy pueden estar cerradas
 const producto = await Consultar('/products', 'POST', {
   name: 'Peonías de prueba ' + sufijo, category: 'Pruebas', price: 2000, minimumStock: 10, costoUnitario: 1100,
 });
@@ -48,7 +49,7 @@ await Consultar('/products/' + extra.id + '/lots', 'POST', { quantity: 1, receiv
 const solicitudPedido = {
   confirmationKey: randomUUID(), customerId: cliente.id, channel: 'Local',
   items: [{ productId: producto.id, quantity: 2 }],
-  delivery: { address: 'Cartago', scheduledOn: hoy, latitud: 9.865, longitud: -83.922, franja: 'mediodia' },
+  delivery: { address: 'Cartago', scheduledOn: manana, latitud: 9.865, longitud: -83.922, franja: 'mediodia' },
 };
 const rutaReporte = '/reports?from=' + hoy + '&to=' + hoy;
 const ventasIniciales = (await Consultar(rutaReporte)).summary.sales;
@@ -68,7 +69,9 @@ asegurar.equal((await Consultar(rutaReporte)).summary.sales, ventasIniciales);
 const pedidoConEntrega = await Consultar('/orders', 'POST', { ...solicitudPedido, confirmationKey: randomUUID() });
 await Consultar('/products/' + producto.id + '/price', 'PUT', { price: 2500 });
 await Consultar('/products/' + producto.id + '/cost', 'PUT', { costoUnitario: 1400 });
-await CambiarEstado(pedidoConEntrega.id, 'Prepare');
+asegurar.equal((await CambiarEstado(pedidoConEntrega.id, 'Prepare')).status, 'Preparing');
+asegurar.equal((await Enviar('/orders/' + pedidoConEntrega.id + '/status', 'POST', { action: 'Start', assignee: 'Reparto' })).status, 409);
+asegurar.equal((await CambiarEstado(pedidoConEntrega.id, 'MarkReady')).status, 'Ready');
 const despachado = await CambiarEstado(pedidoConEntrega.id, 'Start', 'Reparto');
 asegurar.equal(despachado.delivery.status, 'OnTheWay');
 asegurar.equal(despachado.delivery.assignee, 'Reparto');
@@ -94,6 +97,8 @@ asegurar.equal(retiro.total, 6000);
 asegurar.equal(retiro.lines.find(linea => linea.productId === producto.id).costoUnitario, 1400);
 asegurar.equal(retiro.delivery, null);
 await CambiarEstado(retiro.id, 'Prepare');
+asegurar.equal((await Enviar('/orders/' + retiro.id + '/status', 'POST', { action: 'Complete' })).status, 409);
+await CambiarEstado(retiro.id, 'MarkReady');
 await CambiarEstado(retiro.id, 'Complete');
 asegurar.equal((await Consultar(rutaReporte)).summary.sales, ventasIniciales + 10000);
 asegurar.equal((await Consultar('/customers/' + cliente.id)).totalPurchases, 10000);

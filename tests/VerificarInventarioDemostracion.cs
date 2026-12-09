@@ -24,7 +24,7 @@ internal static class VerificarInventarioDemostracion
             .Select(entrada => entrada.Lote).OrderBy(lote => lote.FechaIngreso).ToArray();
         lotesRosas[0].Id = 10;
         var retiro = InventarioDemostracion.CrearRetiro(hoy, cliente, rosas, lotesRosas[0]);
-        if (retiro.Entrega is not null || retiro.Estado != EstadoPedido.EnPreparacion || retiro.Total != 10500
+        if (retiro.Entrega is not null || retiro.Estado != EstadoPedido.ListoParaEntrega || retiro.Total != 10500
             || retiro.Lineas.Single().Asignaciones.Single().LoteId != 10 || lotesRosas.Sum(lote => lote.Cantidad) != 48)
             throw new InvalidOperationException("El retiro debe descontar seis tallos del lote más antiguo y conservar la asignación.");
 

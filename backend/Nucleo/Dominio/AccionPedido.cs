@@ -1,3 +1,3 @@
 namespace PetaloVerde.Nucleo.Dominio;
 
-public enum AccionPedido { Preparar, Iniciar, Completar, Cancelar, RegistrarRegreso }
+public enum AccionPedido { Preparar, MarcarListo, Iniciar, Completar, Cancelar, RegistrarRegreso }

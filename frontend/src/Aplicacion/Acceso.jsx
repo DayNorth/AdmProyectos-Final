@@ -20,11 +20,22 @@ export function Acceso({ alIngresar }) {
         alIngresar(sesion);
       }}>
         <Campo etiqueta="Correo electrónico"><input name="correo" type="email" placeholder="nombre@petaloverde.cr" autoComplete="username" required /></Campo>
-        <div className="campo-contrasena"><Campo etiqueta="Contraseña">
-          <input name="contrasena" placeholder="Ingresá tu contraseña" type={mostrarContrasena ? 'text' : 'password'} autoComplete="current-password" required />
-        </Campo><button type="button" onClick={() => establecerMostrarContrasena(!mostrarContrasena)}>
-          {mostrarContrasena ? 'Ocultar' : 'Mostrar'}
-        </button></div>
+        <div className="campo">
+          <label htmlFor="acceso-contrasena">Contraseña</label>
+          <div className="entrada-contrasena">
+            <input id="acceso-contrasena" name="contrasena" placeholder="Ingresá tu contraseña" type={mostrarContrasena ? 'text' : 'password'}
+              autoComplete="current-password" required />
+            <button type="button" className="boton-icono" aria-pressed={mostrarContrasena}
+              aria-label={mostrarContrasena ? 'Ocultar contraseña' : 'Mostrar contraseña'} title={mostrarContrasena ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+              onClick={() => establecerMostrarContrasena(!mostrarContrasena)}>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z" />
+                <circle cx="12" cy="12" r="3" />
+                {mostrarContrasena && <path d="M4 4l16 16" />}
+              </svg>
+            </button>
+          </div>
+        </div>
         <label className="casilla"><input name="recordarme" type="checkbox" /> Recordarme</label>
       </Formulario>
     </div></div>

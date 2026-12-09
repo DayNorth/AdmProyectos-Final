@@ -93,6 +93,9 @@ var repetido = await servicio.Confirmar(solicitud, cancelacion);
 Comprobar(ReferenceEquals(pedido, repetido) && pedido.Lineas[0].PrecioUnitario == 2000 && repositorio.Lotes[0].Cantidad == 3, "Confirmación idempotente");
 Comprobar(repetido.Lineas[0].CostoUnitario == 1120 && repetido.Lineas[0].CostoSimulado, "Costo histórico conservado tras cambiar el catálogo");
 await servicio.CambiarEstado(pedido.Id, AccionPedido.Preparar, cancelacion);
+await EsperarError(() => servicio.CambiarEstado(pedido.Id, AccionPedido.Iniciar, cancelacion), 409);
+await servicio.CambiarEstado(pedido.Id, AccionPedido.MarcarListo, cancelacion);
+Comprobar(pedido.Estado == EstadoPedido.ListoParaEntrega, "Pedido listo para entrega antes de despachar");
 await EsperarError(() => servicio.CambiarEstado(pedido.Id, AccionPedido.Iniciar, cancelacion), 400);
 await servicio.CambiarEstado(pedido.Id, AccionPedido.Iniciar, cancelacion, "Reparto");
 Comprobar(pedido.Entrega?.Responsable == "Reparto" && pedido.Entrega.Estado == EstadoPedido.EnCamino, "Asignación al despachar");
@@ -106,6 +109,8 @@ var segundo = await servicio.Confirmar(solicitud with
 }, cancelacion);
 Comprobar(segundo.Entrega is null && segundo.Lineas.Count == 2, "Retiro local y pedido de varias líneas");
 await servicio.CambiarEstado(segundo.Id, AccionPedido.Preparar, cancelacion);
+await EsperarError(() => servicio.CambiarEstado(segundo.Id, AccionPedido.Completar, cancelacion), 409);
+await servicio.CambiarEstado(segundo.Id, AccionPedido.MarcarListo, cancelacion);
 await servicio.CambiarEstado(segundo.Id, AccionPedido.Completar, cancelacion);
 var resumen = Analisis.ResumirVentas([pedido, segundo], hoy, hoy);
 Comprobar(resumen.Ventas == 10000 && resumen.TicketPromedio == 5000 && resumen.PorCategoria.Sum(categoria => categoria.Ventas) == 10000, "Conciliación");

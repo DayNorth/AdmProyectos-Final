@@ -72,6 +72,7 @@ public sealed class ServicioPedidos(IRepositorioPedidos repositorio, TimeProvide
             var estadoDestino = accion switch
             {
                 AccionPedido.Preparar => EstadoPedido.EnPreparacion,
+                AccionPedido.MarcarListo => EstadoPedido.ListoParaEntrega,
                 AccionPedido.Iniciar => EstadoPedido.EnCamino,
                 AccionPedido.Completar => EstadoPedido.Entregado,
                 AccionPedido.Cancelar => EstadoPedido.Cancelado,
@@ -84,7 +85,9 @@ public sealed class ServicioPedidos(IRepositorioPedidos repositorio, TimeProvide
             {
                 case AccionPedido.Preparar when pedido.Estado == EstadoPedido.Pendiente:
                     break;
-                case AccionPedido.Iniciar when pedido.Estado == EstadoPedido.EnPreparacion && pedido.Entrega is not null:
+                case AccionPedido.MarcarListo when pedido.Estado == EstadoPedido.EnPreparacion:
+                    break;
+                case AccionPedido.Iniciar when pedido.Estado == EstadoPedido.ListoParaEntrega && pedido.Entrega is not null:
                     var responsableSalida = pedido.Entrega.Responsable == Entrega.SIN_ASIGNAR || !string.IsNullOrWhiteSpace(responsable)
                         ? Reglas.Obligatorio(responsable, 100, "Responsable del reparto")
                         : pedido.Entrega.Responsable;
@@ -103,9 +106,9 @@ public sealed class ServicioPedidos(IRepositorioPedidos repositorio, TimeProvide
                     pedido.Entrega.Estado = estadoDestino;
                     pedido.Entrega.FechaEntrega = reloj.GetUtcNow();
                     break;
-                case AccionPedido.Completar when pedido.Estado == EstadoPedido.EnPreparacion && pedido.Entrega is null:
+                case AccionPedido.Completar when pedido.Estado == EstadoPedido.ListoParaEntrega && pedido.Entrega is null:
                     break;
-                case AccionPedido.Cancelar when pedido.Estado is EstadoPedido.Pendiente or EstadoPedido.EnPreparacion:
+                case AccionPedido.Cancelar when pedido.Estado is EstadoPedido.Pendiente or EstadoPedido.EnPreparacion or EstadoPedido.ListoParaEntrega:
                     await RestaurarLotes(pedido, cancelacion);
                     if (pedido.Entrega is not null)
                         repositorio.EliminarEntrega(pedido.Entrega);

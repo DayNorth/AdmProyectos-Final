@@ -90,7 +90,7 @@ internal static class InventarioDemostracion
         return new Pedido
         {
             ClaveConfirmacion = CLAVE_RETIRO, ClienteId = cliente.Id, FechaPedido = hoy, Canal = "WhatsApp",
-            Estado = EstadoPedido.EnPreparacion, Total = producto.Precio * CANTIDAD_RETIRO,
+            Estado = EstadoPedido.ListoParaEntrega, Total = producto.Precio * CANTIDAD_RETIRO,
             Lineas =
             [
                 new LineaPedido

@@ -14,7 +14,7 @@ import { SinResultados } from '../../Compartido/Componentes/SinResultados';
 import { EscribirCodigoEstado } from '../../Servicios/ContratoHttp';
 import { TablaPedidos } from '../Pedidos/TablaPedidos';
 
-const ORDEN_ESTADOS = ['Entregado', 'EnPreparacion', 'EnCamino', 'Pendiente', 'Cancelado'];
+const ORDEN_ESTADOS = ['Entregado', 'ListoParaEntrega', 'EnPreparacion', 'EnCamino', 'Pendiente', 'Cancelado'];
 
 export function Panel() {
   const [periodo, establecerPeriodo] = useState(PeriodoActual);

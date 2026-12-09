@@ -64,7 +64,7 @@ test('renderiza la navegación y los paneles principales de las ocho pantallas',
       ['pedidos', 'Pedidos', /Buscar pedido.*Estado.*Total.*Pedidos este mes/],
       ['inventario', 'Inventario', /Bajo mínimo.*Ver lotes.*Productos registrados/],
       ['clientes', 'Clientes', /Buscar cliente.*Teléfono.*Clientes activos.*Compras por cliente/],
-      ['entregas', 'Entregas', /Entregas de hoy.*Filtrar por estado.*Completada/],
+      ['entregas', 'Entregas', /Filtrar por estado.*1 entrega hoy.*Sin franja asignada.*Completada/],
       ['pronosticos', 'Pronósticos', /Qué reponer en los próximos 7 días.*Demanda prevista.*Mayor demanda/],
       ['reportes', 'Reportes', /Exportar CSV.*Margen bruto.*40% de las ventas · Incluye costos simulados.*Ventas por categoría.*Productos con mayores ingresos/],
     ];

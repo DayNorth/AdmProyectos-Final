@@ -27,8 +27,8 @@ export function PlanificacionRutas({ pedidos, fecha, alGuardar, cargando }) {
   return <>
     <section className="panel panel-formulario">
       <h2>Optimizar ruta</h2>
-      <VistaConsulta consulta={jornada}>{({ vehiculos }) => <Formulario etiqueta="Comparar rutas"
-        deshabilitado={fecha < Hoy() || !franja} alEnviar={async () => {
+      <VistaConsulta consulta={jornada}>{({ vehiculos }) => <Formulario etiqueta={vigente ? "Rutas comparadas" : "Comparar rutas"}
+        deshabilitado={fecha < Hoy() || !franja || vigente} alEnviar={async () => {
           const propuesta = await Solicitar('/deliveries/routes', { metodo: 'POST', cuerpo: {
             fecha, franja: franja.codigo, vehiculos,
           } });

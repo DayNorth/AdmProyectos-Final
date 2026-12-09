@@ -7,7 +7,7 @@ internal sealed class ConsultasRutasPrueba(IReadOnlyList<Pedido> pedidos) : ICon
     public Task<IReadOnlyList<Pedido>> PedidosEntregaPendiente(DateOnly fecha, CancellationToken cancelacion) =>
         Task.FromResult<IReadOnlyList<Pedido>>(pedidos.Where(pedido => pedido.Entrega?.FechaProgramada == fecha
             && pedido.Entrega.Estado == EstadoPedido.Pendiente
-            && (pedido.Estado is EstadoPedido.Pendiente or EstadoPedido.EnPreparacion)).ToArray());
+            && (pedido.Estado is EstadoPedido.Pendiente or EstadoPedido.EnPreparacion or EstadoPedido.ListoParaEntrega)).ToArray());
 
     public Task<IReadOnlyList<Cliente>> Clientes(CancellationToken cancelacion) => throw new NotSupportedException();
     public Task<Cliente?> Cliente(int id, CancellationToken cancelacion) => throw new NotSupportedException();

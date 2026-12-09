@@ -9,6 +9,7 @@ internal static class CodigosEstado
     {
         EstadoPedido.Pendiente => "Pending",
         EstadoPedido.EnPreparacion => "Preparing",
+        EstadoPedido.ListoParaEntrega => "Ready",
         EstadoPedido.EnCamino => "OnTheWay",
         EstadoPedido.Entregado => "Delivered",
         EstadoPedido.Cancelado => "Cancelled",
@@ -19,6 +20,7 @@ internal static class CodigosEstado
     {
         "PENDING" => EstadoPedido.Pendiente,
         "PREPARING" => EstadoPedido.EnPreparacion,
+        "READY" => EstadoPedido.ListoParaEntrega,
         "ONTHEWAY" => EstadoPedido.EnCamino,
         "DELIVERED" => EstadoPedido.Entregado,
         "CANCELLED" => EstadoPedido.Cancelado,

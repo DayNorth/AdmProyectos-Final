@@ -21,7 +21,8 @@ button, .boton {
   color: var(--forest); cursor: pointer; font-weight: 650; text-decoration: none;
 }
 button:hover, .boton:hover { background: #eef4ec; }
-button:disabled { cursor: wait; opacity: .7; }
+button:disabled { cursor: not-allowed; opacity: .7; }
+fieldset:disabled button { cursor: wait; }
 .principal { background: var(--green); color: white; border-color: var(--green); }
 .principal:hover { background: #174a35; }
 .boton-peligro { color: #963631; }
@@ -102,7 +103,10 @@ tr:last-child td { border-bottom: 0; }
 .tarjeta-acceso p { color: var(--muted); margin-bottom: 1.6rem; }
 .tarjeta-acceso .campo, .tarjeta-acceso .principal { width: 100%; }
 .tarjeta-acceso .fallo { color: #922f28; margin-bottom: 0; }
-.campo-contrasena { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem; align-items: end; width: 100%; }
+.entrada-contrasena { position: relative; display: flex; }
+.entrada-contrasena input { width: 100%; padding-right: 3rem; }
+.boton-icono { position: absolute; top: 50%; right: .35rem; transform: translateY(-50%); width: 2.2rem; height: 2.2rem; padding: 0; border: 0; background: transparent; color: var(--muted); }
+.boton-icono:hover, .boton-icono[aria-pressed='true'] { background: #eef4ec; color: var(--forest); }
 @media (max-width: 760px) {
   .espacio-trabajo { grid-template-columns: 1fr; }
   .menu-lateral { position: static; height: auto; padding: .85rem 1rem; }

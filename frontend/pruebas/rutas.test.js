@@ -72,7 +72,7 @@ test('muestra datos de planificación, paradas sugeridas y entregas excluidas', 
       sinRuta: [{ pedidoId: 8, cliente: 'Luis', motivo: 'Falta la ubicación o la franja horaria.' }],
     };
     const propuesta = renderToStaticMarkup(createElement(ResultadoRutas, { resultado, enCamino: [pedidos[1]], comparacionAbierta: true }));
-    assert.match(propuesta, /En camino · 1.*Cliente en camino.*Ruta optimizada.*Entregas sin ruta.*comparación de recorridos.*Ruta normal/);
+    assert.match(propuesta, /Ruta propuesta.*No entran en esta ruta · 1.*Falta la ubicación.*Carro.*comparación de recorridos.*Ruta normal.*En camino · 1.*Cliente en camino/);
     assert.match(propuesta, /comparación de recorridos.*Ruta normal.*Ruta optimizada.*Tiempo de viaje estimado/);
     assert.match(propuesta, /20 min menos de viaje estimado/);
     assert.match(propuesta, /Bodega de demostración · Cartago/);
@@ -84,13 +84,13 @@ test('muestra datos de planificación, paradas sugeridas y entregas excluidas', 
     assert.equal(trayectos.length, 2);
     assert.equal(trayectos[0][0], trayectos[0].at(-1));
     assert.deepEqual(trayectos[0], trayectos[1].toReversed());
-    assert.match(propuesta, /Carro.*Regreso estimado 08:45.*08:20.*Entregas sin ruta.*Falta la ubicación.*comparación de recorridos/);
+    assert.match(propuesta, /2 entregas<\/strong> en 1 vehículo.*regreso a las 08:45.*Carro.*Sale 08:00 · regresa 08:45.*08:20.*comparación de recorridos/);
     const sinComparar = renderToStaticMarkup(createElement(ResultadoRutas, { resultado: { ...resultado, rutasNormales: [] } }));
     assert.doesNotMatch(sinComparar, /menos de viaje estimado/);
     const soloSeguimiento = renderToStaticMarkup(createElement(ResultadoRutas, {
       resultado: { ...resultado, rutas: [], rutasNormales: [], sinRuta: [] }, enCamino: [pedidos[1]],
     }));
-    assert.match(soloSeguimiento, /Cliente en camino.*No hay recorridos nuevos/);
+    assert.match(soloSeguimiento, /No hay recorridos nuevos.*Cliente en camino/);
     assert.doesNotMatch(soloSeguimiento, /Tiempo de viaje estimado/);
   } finally {
     delete globalThis.horarioPetaloPendiente;

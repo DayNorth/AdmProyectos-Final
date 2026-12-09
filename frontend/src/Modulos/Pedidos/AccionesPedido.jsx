@@ -13,11 +13,12 @@ export function AccionesPedido({ pedido, alCambiar, soloEntrega = false }) {
   const express = pedido.entrega?.franja === 'express';
   const acciones = [];
   if (pedido.estado === "Pendiente") acciones.push(["Preparar", 'Preparar pedido']);
-  if (pedido.estado === "EnPreparacion") acciones.push(pedido.entrega ? ["Iniciar", 'Iniciar entrega'] : ["Completar", 'Completar retiro']);
+  if (pedido.estado === "EnPreparacion") acciones.push(["MarcarListo", 'Marcar listo para entrega']);
+  if (pedido.estado === "ListoParaEntrega") acciones.push(pedido.entrega ? ["Iniciar", 'Iniciar entrega'] : ["Completar", 'Completar retiro']);
   if (pedido.estado === "EnCamino") acciones.push(["Completar", 'Marcar como entregado']);
   if (pedido.estado === 'Entregado' && pedido.entrega?.vehiculoExpress && !pedido.entrega.regresoBodega)
     acciones.push(['RegistrarRegreso', 'Confirmar regreso a bodega']);
-  if (!soloEntrega && ["Pendiente", "EnPreparacion"].includes(pedido.estado)) acciones.push(["Cancelar", 'Cancelar pedido']);
+  if (!soloEntrega && ["Pendiente", "EnPreparacion", "ListoParaEntrega"].includes(pedido.estado)) acciones.push(["Cancelar", 'Cancelar pedido']);
 
   async function GuardarAccion(accion, responsable, vehiculo) {
     await Solicitar('/orders/' + pedido.id + '/status', { metodo: 'POST', cuerpo: { accion, responsable, vehiculo } });
@@ -40,7 +41,7 @@ export function AccionesPedido({ pedido, alCambiar, soloEntrega = false }) {
     finally { establecerEnCurso(false); }
   }
 
-  if (asignando && pedido.estado === 'EnPreparacion') return <div className="asignar-reparto">
+  if (asignando && pedido.estado === 'ListoParaEntrega') return <div className="asignar-reparto">
     <Formulario etiqueta="Confirmar salida" alEnviar={formulario => {
       const vehiculo = formulario.get('vehiculo');
       if (express && !vehiculo) throw new Error('Seleccioná un vehículo.');

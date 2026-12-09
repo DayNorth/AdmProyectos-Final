@@ -23,7 +23,7 @@ internal sealed class RepositorioPedidosPrueba(DateOnly hoy) : IRepositorioPedid
     public Task<Pedido?> BuscarPedido(int id, CancellationToken cancelacion) => Task.FromResult(pedidos.SingleOrDefault(pedido => pedido.Id == id));
     public Task<IReadOnlyList<Pedido>> EntregasPendientes(DateOnly fecha, CancellationToken cancelacion) =>
         Task.FromResult<IReadOnlyList<Pedido>>(pedidos.Where(pedido => pedido.Entrega is { Estado: EstadoPedido.Pendiente } entrega
-            && entrega.FechaProgramada == fecha && pedido.Estado is EstadoPedido.Pendiente or EstadoPedido.EnPreparacion).ToArray());
+            && entrega.FechaProgramada == fecha && pedido.Estado is EstadoPedido.Pendiente or EstadoPedido.EnPreparacion or EstadoPedido.ListoParaEntrega).ToArray());
     public Task<IReadOnlyList<string>> VehiculosOcupadosExpress(CancellationToken cancelacion) =>
         Task.FromResult<IReadOnlyList<string>>(pedidos.Select(pedido => pedido.Entrega)
             .Where(entrega => entrega is { VehiculoExpress: not null, RegresoBodega: null })

@@ -188,7 +188,7 @@ th { background: #f4f6f1; color: #4c6356; font-size: .68rem; font-weight: 700; t
 .marca-acceso p { max-width: 27ch; margin: 0; font: 650 clamp(1.55rem, 3vw, 2.5rem)/1.17 'DM Sans', system-ui, sans-serif; }
 .marca-acceso p::before { content: ''; display: block; width: 2.3rem; height: 2px; margin-bottom: 1rem; background: #e0e6d9; }
 .tarjeta-acceso h1 { font-size: clamp(1.65rem, 3vw, 2.12rem); }
-.tarjeta-acceso .campo input, .tarjeta-acceso .principal, .tarjeta-acceso .campo-contrasena button { min-height: 2.75rem; }
+.tarjeta-acceso .campo input, .tarjeta-acceso .principal { min-height: 2.75rem; }
 
 @media (max-width: 1000px) {
   .resumen-columnas { grid-template-columns: 1fr; gap: 0; }
@@ -247,3 +247,25 @@ th { background: #f4f6f1; color: #4c6356; font-size: .68rem; font-weight: 700; t
   .formulario-ancho fieldset:has(.datos-entrega-pedido) > * { grid-column: 1; }
   .formulario-ancho fieldset:has(.datos-entrega-pedido) > .datos-entrega-pedido { grid-column: 2; grid-row: 1 / span 6; border-top: 0; padding-top: 0; border-left: 1px solid var(--line); padding-left: 1.5rem; }
 }
+
+/* Entregas: el panel no tiene relleno, así que cada bloque lo trae para no pegarse al borde. */
+.resumen-entregas { margin: 0; padding: .1rem 1rem .9rem; color: var(--muted); }
+.grupo-franja { margin-top: .4rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.grupo-franja h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; margin: 0; padding: 0 1rem .5rem; font-size: 1.05rem; }
+.grupo-franja h3 small { font-weight: 400; color: var(--muted); }
+.panel-listado td .acciones { gap: .5rem; align-items: center; }
+.panel-listado td .acciones button { white-space: nowrap; }
+.panel-listado td small { margin-top: .35rem; }
+.panel-listado td:first-child, .panel-listado th:first-child { padding-left: 1rem; }
+.panel-listado td:last-child, .panel-listado th:last-child { padding-right: 1rem; }
+.filtros-entregas { gap: .6rem 1rem; }
+
+/* Resultado de rutas: lo accionable primero, el detalle plegado. */
+.resumen-ruta { margin: .2rem 0 1rem; font-size: 1rem; }
+.resultado-rutas h3 small { margin-left: .5rem; font-weight: 400; color: var(--muted); }
+.resultado-rutas .planificacion-parada { margin-top: 1rem; }
+.aviso-sin-ruta { margin: .6rem 0 1rem; padding: .75rem 1rem; background: #fbf3f3; border: 1px solid #f0dada; border-radius: .52rem; color: #75424a; }
+.aviso-sin-ruta h3 { margin: 0 0 .4rem; font-size: .95rem; }
+.aviso-sin-ruta ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .45rem; }
+.aviso-sin-ruta small { display: block; margin-top: .15rem; }
+.resumen-ruta .salida-bodega { display: block; margin-top: .25rem; color: var(--muted); }

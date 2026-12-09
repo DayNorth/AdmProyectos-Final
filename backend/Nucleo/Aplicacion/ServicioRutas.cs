@@ -107,5 +107,5 @@ public sealed class ServicioRutas(IConsultasPiloto consultas, IRepositorioPedido
     }
 
     private static bool EsPlanificable(Pedido pedido) =>
-        pedido.Entrega?.Estado == EstadoPedido.Pendiente && pedido.Estado is EstadoPedido.Pendiente or EstadoPedido.EnPreparacion;
+        pedido.Entrega?.Estado == EstadoPedido.Pendiente && pedido.Estado is EstadoPedido.Pendiente or EstadoPedido.EnPreparacion or EstadoPedido.ListoParaEntrega;
 }

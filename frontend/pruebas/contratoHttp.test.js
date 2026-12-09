@@ -25,6 +25,8 @@ test('preserva el estado de inventario y permite leer enlaces de filtros existen
     [{ producto: { nombre: 'Pendiente' }, estado: 'Stock bajo' }]);
   assert.equal(LeerCodigoEstado('Preparing'), 'EnPreparacion');
   assert.equal(EscribirCodigoEstado('EnPreparacion'), 'Preparing');
+  assert.equal(LeerCodigoEstado('Ready'), 'ListoParaEntrega');
+  assert.equal(EscribirCodigoEstado('MarcarListo'), 'MarkReady');
 });
 
 test('revisa las alertas tras un pedido guardado y conserva el estado si la operación falla', async contexto => {
