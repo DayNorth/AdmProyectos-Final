@@ -5,7 +5,7 @@ import { CamposPlanificacionEntrega, LeerPlanificacionEntrega, useFranjaEntrega 
 export function EditarPlanificacionEntrega({ pedidoId, entrega, alGuardar }) {
   const seleccionFranja = useFranjaEntrega({ entrega });
   return <Formulario etiqueta="Guardar ubicación y franja" deshabilitado={!seleccionFranja.franja} alEnviar={async formulario => {
-    await Solicitar('/deliveries/' + pedidoId + '/planning', {
+    await Solicitar('/entregas/' + pedidoId + '/planificacion', {
       metodo: 'PUT', cuerpo: LeerPlanificacionEntrega(formulario, seleccionFranja.franja),
     });
     alGuardar();

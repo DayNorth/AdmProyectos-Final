@@ -9,19 +9,37 @@ import { FormatearNumero } from '../../Compartido/Formato/FormatearNumero';
 import { TendenciaVentas } from '../../Compartido/Componentes/TendenciaVentas';
 import { GraficoAnillo } from '../../Compartido/Componentes/GraficoAnillo';
 import { SinResultados } from '../../Compartido/Componentes/SinResultados';
+import { FormatearMinutos } from '../Entregas/ResultadoRutas';
 
 export function Reportes() {
   const [periodo, establecerPeriodo] = useState(PeriodoActual);
-  const filtros = new URLSearchParams({ from: periodo.desde, to: periodo.hasta }).toString();
-  const consulta = useConsulta('/reports?' + filtros);
+  const filtros = new URLSearchParams({ desde: periodo.desde, hasta: periodo.hasta }).toString();
+  const consulta = useConsulta('/reportes?' + filtros);
+  const operacion = useConsulta('/reportes/operacion?' + filtros);
 
   return <>
-    <TituloPagina titulo="Reportes" descripcion="Analizá las ventas y el inventario de Pétalo Verde.">
+    <TituloPagina titulo="Reportes" descripcion="Analizá las ventas, el reparto y la merma de Pétalo Verde.">
       <div className="acciones">
         <SelectorPeriodo periodo={periodo} alAplicar={establecerPeriodo} />
-        {consulta.datos && <a className="boton" href={'/api/reports/csv?' + filtros}>Exportar CSV</a>}
+        {consulta.datos && <a className="boton" href={'/api/reportes/csv?' + filtros}>Exportar CSV</a>}
       </div>
     </TituloPagina>
+    <section aria-label="Reparto y merma">
+      <h2>Reparto y merma</h2>
+      <VistaConsulta consulta={operacion}>{datos => <>
+        <Indicadores entradas={[
+          ['Tiempo ahorrado', datos.rutasComparadas ? FormatearMinutos(datos.minutosAhorrados) : '—',
+            datos.rutasComparadas ? 'Viaje estimado frente a la ruta normal' : 'Sin rutas para comparar', '◷'],
+          ['Combustible ahorrado', datos.rutasComparadas ? FormatearNumero(datos.litrosAhorrados) + ' L' : '—',
+            datos.rutasComparadas ? FormatearNumero(datos.kilometrosAhorrados) + ' km menos · estimado' : 'Sin rutas para comparar', '⛽'],
+          [...DescribirMerma(datos), '❀'],
+          ['Entregas a tiempo', datos.entregasATiempo + ' de ' + datos.entregasConHorario,
+            FormatearNumero(datos.entregasRealizadas) + ' realizadas en total', '✓'],
+        ]} />
+        <p><small>Ahorro calculado sobre las entregas programadas con ubicación, suponiendo 12 km/L en carro y 40 km/L en motocicleta.
+          Puntualidad: entregadas antes del cierre de su franja; Express no cuenta.</small></p>
+      </>}</VistaConsulta>
+    </section>
     <VistaConsulta consulta={consulta}>{({ resumen }) => <>
       <Indicadores entradas={[
         ['Ventas', FormatearMoneda(resumen.ventas), 'Total reconocido', '₡'],
@@ -46,6 +64,19 @@ export function Reportes() {
       </div>
     </>}</VistaConsulta>
   </>;
+}
+
+// Merma = flores descartadas sobre recibidas, comparada con el período anterior de igual duración.
+export function DescribirMerma({ unidadesMermadas, unidadesRecibidas, unidadesMermadasAnterior, unidadesRecibidasAnterior }) {
+  const tasa = unidadesRecibidas ? unidadesMermadas / unidadesRecibidas : null;
+  const anterior = unidadesRecibidasAnterior ? unidadesMermadasAnterior / unidadesRecibidasAnterior : null;
+  const detalle = FormatearNumero(unidadesMermadas) + ' de ' + FormatearNumero(unidadesRecibidas) + ' flores descartadas';
+  if (tasa === null || !anterior)
+    return ['Merma', tasa === null ? '—' : FormatearNumero(100 * tasa) + '%', detalle + ' · sin período anterior para comparar'];
+
+  const cambio = FormatearNumero(100 * Math.abs(anterior - tasa) / anterior) + '%';
+  return [tasa > anterior ? 'Merma aumentó' : 'Merma reducida', cambio,
+    'Ahora ' + FormatearNumero(100 * tasa) + '%, antes ' + FormatearNumero(100 * anterior) + '% · ' + detalle];
 }
 
 function DescribirMargen(resumen) {

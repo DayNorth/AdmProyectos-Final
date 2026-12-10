@@ -53,8 +53,8 @@ internal static class VerificarRutas
         var datos = new DatosPlanificacionEntrega(9.864, -83.92, new TimeOnly(8, 40), new TimeOnly(9, 5));
         await servicio.GuardarPlanificacion(sinDatos.Id, datos, CancellationToken.None);
         if (sinDatos.Entrega is not { } configurada || configurada.Latitud != datos.Latitud || configurada.VentanaFin != datos.VentanaFin
-            || configurada.Responsable != "Despacho" || sinDatos.Estado != EstadoPedido.ListoParaEntrega)
-            throw new InvalidOperationException("Guardar la ubicación y franja debe conservar el estado y el responsable.");
+            || configurada.Responsable != Entrega.SIN_ASIGNAR || sinDatos.Estado != EstadoPedido.ListoParaEntrega)
+            throw new InvalidOperationException("Guardar la ubicación y franja debe conservar el estado y dejar la asignación al sistema.");
 
         var sinBodega = new ServicioRutas(new ConsultasRutasPrueba(pedidos), repositorio, reloj, deposito with { Longitud = null });
         await EsperarError(() => sinBodega.Proponer(solicitud, CancellationToken.None), 503);
@@ -133,15 +133,23 @@ internal static class VerificarRutas
         var relojFueraDeFranja = new RelojFijo(new DateTimeOffset(2026, 12, 7, 17, 30, 0, TimeSpan.Zero));
         var servicioFueraDeFranja = new ServicioRutas(new ConsultasRutasPrueba(pedidos), repositorio, relojFueraDeFranja, deposito);
         await EsperarError(() => servicioFueraDeFranja.Proponer(solicitud, CancellationToken.None), 400);
-        await pedidosServicio.CambiarEstado(express.Id, AccionPedido.Iniciar, CancellationToken.None, "Despacho", "Carro");
+        await pedidosServicio.CambiarEstado(express.Id, AccionPedido.Iniciar, CancellationToken.None);
         var segundoExpress = CrearPedido(cliente, fecha, -83.92);
-        segundoExpress.Entrega!.Franja = FranjaReparto.EXPRESS;
-        repositorio.AgregarPedido(segundoExpress);
-        await EsperarError(() => pedidosServicio.CambiarEstado(segundoExpress.Id, AccionPedido.Iniciar, CancellationToken.None,
-            "Despacho", "Carro"), 409);
+        var tercerExpress = CrearPedido(cliente, fecha, -83.92);
+        foreach (var pedido in new[] { segundoExpress, tercerExpress })
+        {
+            pedido.Entrega!.Franja = FranjaReparto.EXPRESS;
+            repositorio.AgregarPedido(pedido);
+        }
+        await pedidosServicio.CambiarEstado(segundoExpress.Id, AccionPedido.Iniciar, CancellationToken.None);
+        if (express.Entrega.VehiculoExpress != "Motocicleta" || segundoExpress.Entrega!.VehiculoExpress != "Carro")
+            throw new InvalidOperationException("El sistema debe asignar primero la motocicleta y después el carro.");
+        await EsperarError(() => pedidosServicio.CambiarEstado(tercerExpress.Id, AccionPedido.Iniciar, CancellationToken.None), 409);
+        await pedidosServicio.CambiarEstado(segundoExpress.Id, AccionPedido.Completar, CancellationToken.None);
+        await pedidosServicio.CambiarEstado(segundoExpress.Id, AccionPedido.RegistrarRegreso, CancellationToken.None);
         await pedidosServicio.CambiarEstado(express.Id, AccionPedido.Completar, CancellationToken.None);
         var ocupado = await rutasHoy.Proponer(solicitud, CancellationToken.None);
-        if (!ocupado.VehiculosOcupados.SequenceEqual(["Carro"]) || ocupado.Rutas.Any(ruta => ruta.Vehiculo == "Carro"))
+        if (!ocupado.VehiculosOcupados.SequenceEqual(["Motocicleta"]) || ocupado.Rutas.Any(ruta => ruta.Vehiculo == "Motocicleta"))
             throw new InvalidOperationException("El vehículo Express sigue ocupado después de entregar.");
         await pedidosServicio.CambiarEstado(express.Id, AccionPedido.RegistrarRegreso, CancellationToken.None);
         if ((await rutasHoy.Proponer(solicitud, CancellationToken.None)).VehiculosOcupados.Count != 0)
@@ -155,7 +163,7 @@ internal static class VerificarRutas
         if (sinDeposito.Latitud is not null || sinDeposito.Longitud is not null)
             throw new InvalidOperationException("Fuera de la demo no se deben usar coordenadas ficticias.");
 
-        configuracion["DemoData"] = "true";
+        configuracion["DatosDemostracion"] = "true";
         var demo = ConfiguracionDeposito.Leer(configuracion);
         configuracion["Deposito:Latitud"] = "9.91";
         if (ConfiguracionDeposito.Leer(configuracion).Longitud is not null)

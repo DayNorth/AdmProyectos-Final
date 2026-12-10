@@ -9,12 +9,12 @@ internal static class RutasClientes
 {
     internal static void Configurar(RouteGroupBuilder apiPersonal)
     {
-        apiPersonal.MapGet("/customers", (IConsultasPiloto consultas, CancellationToken cancelacion) => consultas.Clientes(cancelacion));
-        apiPersonal.MapGet("/customers/activity", (IConsultasPiloto consultas, TimeProvider reloj, CancellationToken cancelacion) =>
+        apiPersonal.MapGet("/clientes", (IConsultasPiloto consultas, CancellationToken cancelacion) => consultas.Clientes(cancelacion));
+        apiPersonal.MapGet("/clientes/actividad", (IConsultasPiloto consultas, TimeProvider reloj, CancellationToken cancelacion) =>
             consultas.ActividadClientes(Reglas.Hoy(reloj), cancelacion));
-        apiPersonal.MapPost("/customers", (DatosCliente datos, ServicioCatalogo catalogo, CancellationToken cancelacion) =>
+        apiPersonal.MapPost("/clientes", (DatosCliente datos, ServicioCatalogo catalogo, CancellationToken cancelacion) =>
             catalogo.CrearCliente(datos, cancelacion));
-        apiPersonal.MapGet("/customers/{id:int}", async (int id, IConsultasPiloto consultas, CancellationToken cancelacion) =>
+        apiPersonal.MapGet("/clientes/{id:int}", async (int id, IConsultasPiloto consultas, CancellationToken cancelacion) =>
         {
             var cliente = await consultas.Cliente(id, cancelacion) ?? throw new ExcepcionNegocio("El cliente no existe.", 404);
             var pedidos = await consultas.Pedidos(null, null, id, cancelacion);

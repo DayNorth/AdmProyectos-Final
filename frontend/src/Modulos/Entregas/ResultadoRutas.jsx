@@ -15,7 +15,7 @@ function Resumir(rutas) {
   };
 }
 
-function FormatearMinutos(minutos) {
+export function FormatearMinutos(minutos) {
   const horas = Math.floor(minutos / 60);
   return horas ? horas + ' h ' + (minutos % 60) + ' min' : minutos + ' min';
 }

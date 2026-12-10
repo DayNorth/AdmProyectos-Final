@@ -17,12 +17,12 @@ async function Preparar() {
   globalThis.recargas = [];
   globalThis.solicitudes = [];
   const datos = {
-    '/customers': [{ id: 1, nombre: 'Ana', direccion: 'San José' }],
-    '/inventory': [{ producto: { id: 1, nombre: 'Rosas', precio: 1000, stockMinimo: 1 }, disponible: 5, estado: 'Disponible', lotes: [] }],
-    '/deliveries/schedule': { franjas: FRANJAS, vehiculos: ['Carro'] },
+    '/clientes': [{ id: 1, nombre: 'Ana', direccion: 'San José' }],
+    '/inventario': [{ producto: { id: 1, nombre: 'Rosas', precio: 1000, stockMinimo: 1 }, disponible: 5, estado: 'Disponible', lotes: [] }],
+    '/entregas/jornada': { franjas: FRANJAS, vehiculos: ['Carro'] },
     disponibilidad: { franjas: [{ codigo: 'manana', llena: true }, { codigo: 'tarde', llena: false }] },
   };
-  globalThis.datosConsulta = ruta => ruta?.startsWith('/deliveries/availability') ? datos.disponibilidad : datos[ruta];
+  globalThis.datosConsulta = ruta => ruta?.startsWith('/entregas/disponibilidad') ? datos.disponibilidad : datos[ruta];
   const servidor = await createServer({
     root: fileURLToPath(new URL('../', import.meta.url)),
     server: { middlewareMode: true, ws: false, watch: null }, appType: 'custom',
@@ -77,7 +77,7 @@ test('refresca la disponibilidad cada 60 segundos y deshabilita la franja llena'
     const antes = globalThis.recargas.length;
     await act(async () => mock.timers.tick(60000));
     assert.equal(globalThis.recargas.length, antes + 1);
-    assert.match(globalThis.recargas.at(-1), /^\/deliveries\/availability\?date=2999-01-01$/);
+    assert.match(globalThis.recargas.at(-1), /^\/entregas\/disponibilidad\?fecha=2999-01-01$/);
   } finally {
     await act(async () => raiz.unmount());
     mock.timers.reset();
@@ -95,7 +95,7 @@ test('recarga la disponibilidad cuando el servidor rechaza la confirmación', as
     await act(async () => {
       document.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
     });
-    assert.deepEqual(globalThis.solicitudes, ['/orders']);
+    assert.deepEqual(globalThis.solicitudes, ['/pedidos']);
     assert.equal(globalThis.recargas.length, antes + 1);
     assert.match(document.querySelector('[role=alert]').textContent, /ya no tiene capacidad/);
   } finally {

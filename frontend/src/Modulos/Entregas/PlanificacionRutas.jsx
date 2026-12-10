@@ -11,7 +11,7 @@ import { SugerirFranja } from './FranjaEntrega';
 
 export function PlanificacionRutas({ pedidos, fecha, alGuardar, cargando }) {
   const [codigo, establecerCodigo] = useState('');
-  const jornada = useConsulta('/deliveries/schedule');
+  const jornada = useConsulta('/entregas/jornada');
   const franjas = jornada.datos?.franjas ?? [];
   const franja = franjas.find(opcion => opcion.codigo === codigo)
     ?? SugerirFranja(franjas, fecha) ?? franjas.at(-1);
@@ -29,7 +29,7 @@ export function PlanificacionRutas({ pedidos, fecha, alGuardar, cargando }) {
       <h2>Optimizar ruta</h2>
       <VistaConsulta consulta={jornada}>{({ vehiculos }) => <Formulario etiqueta={vigente ? "Rutas comparadas" : "Comparar rutas"}
         deshabilitado={fecha < Hoy() || !franja || vigente} alEnviar={async () => {
-          const propuesta = await Solicitar('/deliveries/routes', { metodo: 'POST', cuerpo: {
+          const propuesta = await Solicitar('/entregas/rutas', { metodo: 'POST', cuerpo: {
             fecha, franja: franja.codigo, vehiculos,
           } });
           establecerResultado({ ...propuesta, agenda: pedidos });

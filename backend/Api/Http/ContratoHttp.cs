@@ -7,7 +7,7 @@ internal static class ContratoHttp
 {
     internal static void Configurar(JsonSerializerOptions opciones)
     {
-        opciones.PropertyNamingPolicy = new NombresContratoJson();
-        opciones.Converters.Add(new JsonStringEnumConverter(new NombresEstadosJson(), allowIntegerValues: false));
+        opciones.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+        opciones.Converters.Add(new JsonStringEnumConverter(null, allowIntegerValues: false));
     }
 }

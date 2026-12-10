@@ -2,8 +2,15 @@ using PetaloVerde.Nucleo.Aplicacion.Puertos;
 using PetaloVerde.Nucleo.Aplicacion.Resultados;
 using PetaloVerde.Nucleo.Dominio;
 
-internal sealed class ConsultasRutasPrueba(IReadOnlyList<Pedido> pedidos) : IConsultasPiloto
+internal sealed class ConsultasRutasPrueba(IReadOnlyList<Pedido> pedidos, IReadOnlyList<MovimientoFlor>? descartes = null,
+    IReadOnlyList<MovimientoFlor>? recepciones = null) : IConsultasPiloto
 {
+    public Task<IReadOnlyList<Pedido>> EntregasProgramadas(DateOnly desde, DateOnly hasta, CancellationToken cancelacion) =>
+        Task.FromResult<IReadOnlyList<Pedido>>(pedidos.Where(pedido => pedido.Entrega?.FechaProgramada >= desde && pedido.Entrega.FechaProgramada <= hasta).ToArray());
+    public Task<IReadOnlyList<MovimientoFlor>> Descartes(DateOnly desde, DateOnly hasta, CancellationToken cancelacion) => Entre(descartes, desde, hasta);
+    public Task<IReadOnlyList<MovimientoFlor>> Recepciones(DateOnly desde, DateOnly hasta, CancellationToken cancelacion) => Entre(recepciones, desde, hasta);
+    private static Task<IReadOnlyList<MovimientoFlor>> Entre(IReadOnlyList<MovimientoFlor>? movimientos, DateOnly desde, DateOnly hasta) =>
+        Task.FromResult<IReadOnlyList<MovimientoFlor>>((movimientos ?? []).Where(m => m.Fecha >= desde && m.Fecha <= hasta).ToArray());
     public Task<IReadOnlyList<Pedido>> PedidosEntregaPendiente(DateOnly fecha, CancellationToken cancelacion) =>
         Task.FromResult<IReadOnlyList<Pedido>>(pedidos.Where(pedido => pedido.Entrega?.FechaProgramada == fecha
             && pedido.Entrega.Estado == EstadoPedido.Pendiente

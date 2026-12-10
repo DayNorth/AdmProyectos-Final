@@ -8,12 +8,12 @@ internal sealed class ConfiguracionPronostico : IEntityTypeConfiguration<Pronost
 {
     public void Configure(EntityTypeBuilder<Pronostico> entidad)
     {
-        entidad.ToTable("Forecasts");
+        entidad.ToTable("Pronosticos");
         entidad.Ignore(pronostico => pronostico.Metodo);
-        entidad.Property(registro => registro.ProductoId).HasColumnName("ProductId");
-        entidad.Property(registro => registro.Semana).HasColumnName("Week");
-        entidad.Property(registro => registro.Corte).HasColumnName("Cutoff");
-        entidad.Property(registro => registro.Cantidad).HasColumnName("Quantity").HasPrecision(20, 4);
+        entidad.Property(registro => registro.ProductoId);
+        entidad.Property(registro => registro.Semana);
+        entidad.Property(registro => registro.Corte);
+        entidad.Property(registro => registro.Cantidad).HasPrecision(20, 4);
         entidad.HasKey(pronostico => new { pronostico.ProductoId, pronostico.Semana });
         entidad.HasOne<Producto>().WithMany().HasForeignKey(pronostico => pronostico.ProductoId);
     }

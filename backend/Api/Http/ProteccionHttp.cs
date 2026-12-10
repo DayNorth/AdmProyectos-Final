@@ -11,7 +11,7 @@ internal sealed class ProteccionHttp(RequestDelegate siguiente, ILogger<Protecci
             if (contexto.Request.Path.StartsWithSegments("/api"))
             {
                 contexto.Response.Headers.CacheControl = "no-store";
-                if (!HttpMethods.IsGet(contexto.Request.Method) && contexto.Request.Headers["X-Petalo-Request"] != "1")
+                if (!HttpMethods.IsGet(contexto.Request.Method) && contexto.Request.Headers["X-Petalo-Solicitud"] != "1")
                 {
                     await Results.Problem("La solicitud requiere el encabezado de la aplicación.", statusCode: 403).ExecuteAsync(contexto);
                     return;

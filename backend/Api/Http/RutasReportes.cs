@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text;
-using Microsoft.AspNetCore.Mvc;
 using PetaloVerde.Nucleo.Aplicacion;
 using PetaloVerde.Nucleo.Dominio;
 
@@ -10,26 +9,28 @@ internal static class RutasReportes
 {
     internal static void Configurar(RouteGroupBuilder apiPersonal)
     {
-        apiPersonal.MapGet("/dashboard", ([FromQuery(Name = "from")] DateOnly? desde, [FromQuery(Name = "to")] DateOnly? hasta, ServicioReportes reportes, CancellationToken cancelacion) =>
+        apiPersonal.MapGet("/panel", (DateOnly? desde, DateOnly? hasta, ServicioReportes reportes, CancellationToken cancelacion) =>
             reportes.Panel(desde, hasta, cancelacion));
-        apiPersonal.MapGet("/reports", Reporte);
-        apiPersonal.MapGet("/reports/csv", ExportarReporte);
-        apiPersonal.MapGet("/forecast", ([FromQuery(Name = "days")] int? dias, [FromQuery(Name = "start")] DateOnly? inicio, ServicioReportes reportes, CancellationToken cancelacion) =>
+        apiPersonal.MapGet("/reportes", Reporte);
+        apiPersonal.MapGet("/reportes/csv", ExportarReporte);
+        apiPersonal.MapGet("/reportes/operacion", (DateOnly? desde, DateOnly? hasta, ServicioReportes reportes, CancellationToken cancelacion) =>
+            reportes.Operacion(desde, hasta, cancelacion));
+        apiPersonal.MapGet("/pronosticos", (int? dias, DateOnly? inicio, ServicioReportes reportes, CancellationToken cancelacion) =>
             reportes.ConsultarPronostico(dias ?? 7, cancelacion, inicio));
-        apiPersonal.MapPost("/forecast/coverage", async (DatosCobertura datos, ServicioReportes reportes, CancellationToken cancelacion) =>
+        apiPersonal.MapPost("/pronosticos/cobertura", async (DatosCobertura datos, ServicioReportes reportes, CancellationToken cancelacion) =>
         {
             await reportes.RegistrarSemana(datos.Semana, datos.Evento, cancelacion);
             return Results.NoContent();
         });
     }
 
-    private static async Task<object> Reporte([FromQuery(Name = "from")] DateOnly? desde, [FromQuery(Name = "to")] DateOnly? hasta, ServicioReportes reportes, CancellationToken cancelacion)
+    private static async Task<object> Reporte(DateOnly? desde, DateOnly? hasta, ServicioReportes reportes, CancellationToken cancelacion)
     {
         var resultado = await reportes.Reporte(desde, hasta, cancelacion);
         return new { resultado.Periodo.Desde, resultado.Periodo.Hasta, resultado.Resumen };
     }
 
-    private static async Task<IResult> ExportarReporte([FromQuery(Name = "from")] DateOnly? desde, [FromQuery(Name = "to")] DateOnly? hasta, ServicioReportes reportes, CancellationToken cancelacion)
+    private static async Task<IResult> ExportarReporte(DateOnly? desde, DateOnly? hasta, ServicioReportes reportes, CancellationToken cancelacion)
     {
         var resultado = await reportes.Reporte(desde, hasta, cancelacion);
         var periodo = resultado.Periodo;

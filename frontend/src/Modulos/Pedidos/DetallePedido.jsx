@@ -11,7 +11,7 @@ import { FranjaEntrega } from '../Entregas/FranjaEntrega';
 import { EditarPlanificacionEntrega } from '../Entregas/EditarPlanificacionEntrega';
 
 export function DetallePedido({ id, parametros }) {
-  const consulta = useConsulta('/orders/' + encodeURIComponent(id));
+  const consulta = useConsulta('/pedidos/' + encodeURIComponent(id));
   const [editandoEntrega, establecerEditandoEntrega] = useState(false);
   const origen = parametros.get('origen') || 'pedidos';
   const conservados = new URLSearchParams(parametros);
@@ -19,7 +19,7 @@ export function DetallePedido({ id, parametros }) {
   const clienteId = conservados.get('cliente');
   conservados.delete('cliente');
   const rutaRegreso = origen === 'clientes' && clienteId ? 'clientes/' + encodeURIComponent(clienteId)
-    : ['dashboard', 'entregas'].includes(origen) ? origen : 'pedidos';
+    : ['inicio', 'entregas'].includes(origen) ? origen : 'pedidos';
   return <>
     <a className="volver" href={'#/' + rutaRegreso + (conservados.size ? '?' + conservados : '')}>← Volver</a>
     <VistaConsulta consulta={consulta}>{pedido => <>

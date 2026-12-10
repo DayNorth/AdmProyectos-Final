@@ -16,7 +16,7 @@ export function AvisoInventario() {
       const consulta = new AbortController();
       controlador = consulta;
       try {
-        const inventario = await Solicitar('/inventory', { senal: consulta.signal });
+        const inventario = await Solicitar('/inventario', { senal: consulta.signal });
         if (!consulta.signal.aborted) establecerEstado(actual => ActualizarAlertasInventario(actual, inventario));
       } catch {
         // Se conservan los avisos hasta recuperar la conexión.

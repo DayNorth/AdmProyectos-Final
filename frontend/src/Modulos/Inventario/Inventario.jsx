@@ -13,7 +13,7 @@ import { EtiquetaEstado } from '../../Compartido/Componentes/EtiquetaEstado';
 import { DetalleProducto } from './DetalleProducto';
 
 export function Inventario({ parametros, filtrar }) {
-  const consulta = useConsulta('/inventory');
+  const consulta = useConsulta('/inventario');
   const [mostrarProducto, establecerMostrarProducto] = useState(false);
   const [idSeleccionado, establecerIdSeleccionado] = useState(null);
   const categoria = parametros.get('categoria') || '';
@@ -26,7 +26,7 @@ export function Inventario({ parametros, filtrar }) {
     {mostrarProducto && <section className="panel panel-formulario"><h2>Agregar producto</h2>
       <Formulario etiqueta="Guardar producto" alEnviar={async formulario => {
         const costoUnitario = formulario.get('costoUnitario');
-        await Solicitar('/products', { metodo: 'POST', cuerpo: {
+        await Solicitar('/productos', { metodo: 'POST', cuerpo: {
           nombre: formulario.get("nombre"), categoria: formulario.get("categoria"), descripcion: formulario.get("descripcion"),
           precio: Number(formulario.get("precio")), stockMinimo: Number(formulario.get("stockMinimo")),
           costoUnitario: costoUnitario === '' ? null : Number(costoUnitario),

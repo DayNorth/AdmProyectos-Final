@@ -8,17 +8,17 @@ internal sealed class ConfiguracionLineaPedido : IEntityTypeConfiguration<LineaP
 {
     public void Configure(EntityTypeBuilder<LineaPedido> entidad)
     {
-        entidad.Property(registro => registro.ProductoId).HasColumnName("ProductId");
-        entidad.Property(registro => registro.Cantidad).HasColumnName("Quantity");
-        entidad.Property(registro => registro.PrecioUnitario).HasColumnName("UnitPrice").HasPrecision(10, 2);
-        entidad.Property(registro => registro.CostoUnitario).HasColumnName("UnitCost").HasPrecision(10, 2);
-        entidad.Property(registro => registro.CostoSimulado).HasColumnName("SimulatedCost").HasDefaultValue(false);
-        entidad.HasMany(linea => linea.Asignaciones).WithOne().HasForeignKey("OrderLineId").IsRequired();
+        entidad.Property(registro => registro.ProductoId);
+        entidad.Property(registro => registro.Cantidad);
+        entidad.Property(registro => registro.PrecioUnitario).HasPrecision(10, 2);
+        entidad.Property(registro => registro.CostoUnitario).HasPrecision(10, 2);
+        entidad.Property(registro => registro.CostoSimulado).HasDefaultValue(false);
+        entidad.HasMany(linea => linea.Asignaciones).WithOne().HasForeignKey("LineaPedidoId").IsRequired();
         entidad.HasOne(linea => linea.Producto).WithMany().HasForeignKey(linea => linea.ProductoId).OnDelete(DeleteBehavior.Restrict);
-        entidad.ToTable("OrderLines", tabla =>
+        entidad.ToTable("LineasPedido", tabla =>
         {
-            tabla.HasCheckConstraint("CK_Line_Amounts", "\"Quantity\" > 0 AND \"UnitPrice\" >= 0");
-            tabla.HasCheckConstraint("CK_Line_UnitCost", "\"UnitCost\" >= 0 AND (NOT \"SimulatedCost\" OR \"UnitCost\" IS NOT NULL)");
+            tabla.HasCheckConstraint("CK_LineaPedido_Importes", "\"Cantidad\" > 0 AND \"PrecioUnitario\" >= 0");
+            tabla.HasCheckConstraint("CK_LineaPedido_Costo", "\"CostoUnitario\" >= 0 AND (NOT \"CostoSimulado\" OR \"CostoUnitario\" IS NOT NULL)");
         });
     }
 }

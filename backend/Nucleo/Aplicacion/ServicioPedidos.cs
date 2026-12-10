@@ -56,12 +56,16 @@ public sealed class ServicioPedidos(IRepositorioPedidos repositorio, TimeProvide
         }, cancelacion);
     }
 
-    public Task<Pedido> CambiarEstado(int pedidoId, AccionPedido accion, CancellationToken cancelacion, string? responsable = null,
-        string? vehiculo = null) =>
+    // vehiculoRepartidor limita la acción a lo asignado a ese vehículo; el personal lo omite.
+    public Task<Pedido> CambiarEstado(int pedidoId, AccionPedido accion, CancellationToken cancelacion, string? vehiculoRepartidor = null) =>
         repositorio.EjecutarEnTransaccion(async () =>
         {
             var pedido = await repositorio.BuscarPedido(pedidoId, cancelacion)
                 ?? throw new ExcepcionNegocio("El pedido no existe.", 404);
+            // Iniciar se valida más abajo, cuando el sistema ya asignó el vehículo.
+            if (vehiculoRepartidor is not null && accion != AccionPedido.Iniciar
+                && (accion is not (AccionPedido.Completar or AccionPedido.RegistrarRegreso) || pedido.Entrega?.Vehiculo != vehiculoRepartidor))
+                throw new ExcepcionNegocio("Esa entrega no está asignada a tu vehículo.", 409);
             if (accion == AccionPedido.RegistrarRegreso)
             {
                 if (pedido.Entrega is not { Estado: EstadoPedido.Entregado, VehiculoExpress: not null } express)
@@ -88,19 +92,24 @@ public sealed class ServicioPedidos(IRepositorioPedidos repositorio, TimeProvide
                 case AccionPedido.MarcarListo when pedido.Estado == EstadoPedido.EnPreparacion:
                     break;
                 case AccionPedido.Iniciar when pedido.Estado == EstadoPedido.ListoParaEntrega && pedido.Entrega is not null:
-                    var responsableSalida = pedido.Entrega.Responsable == Entrega.SIN_ASIGNAR || !string.IsNullOrWhiteSpace(responsable)
-                        ? Reglas.Obligatorio(responsable, 100, "Responsable del reparto")
-                        : pedido.Entrega.Responsable;
-                    if (pedido.Entrega.Franja == FranjaReparto.EXPRESS)
+                    var entrega = pedido.Entrega;
+                    var hoy = Reglas.Hoy(reloj);
+                    if (vehiculoRepartidor is not null && entrega.FechaProgramada != hoy)
+                        throw new ExcepcionNegocio("Solo podés iniciar entregas de hoy.", 409);
+                    if (entrega.Franja == FranjaReparto.EXPRESS)
                     {
-                        if (!FranjaReparto.VEHICULOS.Contains(vehiculo))
-                            throw new ExcepcionNegocio("Seleccioná el vehículo para el despacho Express.");
-                        if ((await repositorio.VehiculosOcupadosExpress(cancelacion)).Contains(vehiculo))
-                            throw new ExcepcionNegocio("Ese vehículo todavía no ha regresado de una entrega Express.", 409);
-                        pedido.Entrega.VehiculoExpress = vehiculo;
+                        var libre = await AsignacionRutas.VehiculoParaExpress(repositorio, hoy, cancelacion)
+                            ?? throw new ExcepcionNegocio("No hay vehículos disponibles para el despacho Express.", 409);
+                        AsignacionRutas.Anotar(entrega, libre, null, null);
+                        entrega.VehiculoExpress = libre;
                     }
-                    pedido.Entrega.Responsable = responsableSalida;
-                    pedido.Entrega.Estado = estadoDestino;
+                    else if (FranjaReparto.REGULARES.FirstOrDefault(franja => franja.Codigo == entrega.FranjaOperativa) is { } regular)
+                        await AsignacionRutas.Asignar(repositorio, reloj, deposito, entrega.FechaProgramada, regular, cancelacion);
+                    if (entrega.Vehiculo is null)
+                        AsignacionRutas.Anotar(entrega, vehiculoRepartidor ?? FranjaReparto.VEHICULOS[0], null, null);
+                    if (vehiculoRepartidor is not null && entrega.Vehiculo != vehiculoRepartidor)
+                        throw new ExcepcionNegocio("Esa entrega no está asignada a tu vehículo.", 409);
+                    entrega.Estado = estadoDestino;
                     break;
                 case AccionPedido.Completar when pedido.Estado == EstadoPedido.EnCamino && pedido.Entrega is not null:
                     pedido.Entrega.Estado = estadoDestino;
@@ -147,7 +156,7 @@ public sealed class ServicioPedidos(IRepositorioPedidos repositorio, TimeProvide
             VentanaInicio = ubicacionPendiente ? null : franja.Inicio,
             VentanaFin = ubicacionPendiente ? null : franja.Fin,
             Franja = franja.Codigo,
-            Responsable = string.IsNullOrWhiteSpace(datos.Responsable) ? Entrega.SIN_ASIGNAR : Reglas.Obligatorio(datos.Responsable, 100, "Responsable")
+            Responsable = Entrega.SIN_ASIGNAR
         };
     }
 

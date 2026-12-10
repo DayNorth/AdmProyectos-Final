@@ -16,6 +16,10 @@ public sealed class Entrega
     public TimeOnly? VentanaFin { get; set; }
     public string? Franja { get; set; }
     public string? VehiculoExpress { get; set; }
+    // Los asigna el sistema: quién la lleva, en qué puesto de su ruta y a qué hora estimada.
+    public string? Vehiculo { get; set; }
+    public int? OrdenRuta { get; set; }
+    public TimeOnly? LlegadaEstimada { get; set; }
     public DateTimeOffset? RegresoBodega { get; set; }
 
     public string? FranjaOperativa => Franja ?? FranjaReparto.Inferir(VentanaInicio, VentanaFin)?.Codigo;

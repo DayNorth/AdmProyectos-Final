@@ -13,10 +13,10 @@ export function Acceso({ alIngresar }) {
     <div className="cuerpo-acceso"><div className="tarjeta-acceso">
       <h1>Bienvenido a Pétalo Verde</h1><p>Ingresá tus credenciales para acceder al sistema.</p>
       <Formulario etiqueta="Iniciar sesión" etiquetaEnCurso="Ingresando…" alEnviar={async formulario => {
-        const sesion = await Solicitar('/login', { metodo: 'POST', cuerpo: {
+        const sesion = await Solicitar('/ingresar', { metodo: 'POST', cuerpo: {
           correo: formulario.get("correo"), contrasena: formulario.get("contrasena"), recordarme: formulario.has('recordarme'),
         } });
-        window.location.hash = '/dashboard';
+        window.location.hash = '/inicio';
         alIngresar(sesion);
       }}>
         <Campo etiqueta="Correo electrónico"><input name="correo" type="email" placeholder="nombre@petaloverde.cr" autoComplete="username" required /></Campo>

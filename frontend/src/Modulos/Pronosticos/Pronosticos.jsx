@@ -13,7 +13,7 @@ export function Pronosticos() {
   const [dias, establecerDias] = useState(7);
   const [inicio, establecerInicio] = useState(Hoy);
   const [productoId, establecerProductoId] = useState('');
-  const consulta = useConsulta('/forecast?' + new URLSearchParams({ days: dias, start: inicio || Hoy() }));
+  const consulta = useConsulta('/pronosticos?' + new URLSearchParams({ dias, inicio: inicio || Hoy() }));
 
   return <div className="pronosticos">
     <TituloPagina titulo="Pronósticos" descripcion="Anticipá la demanda y planificá tus compras con datos históricos.">
@@ -34,7 +34,7 @@ export function Pronosticos() {
       <summary>Registrar cobertura semanal</summary>
       <p>Confirmá una semana completa cuando el registro de ventas esté verificado, incluso si no hubo ventas.</p>
       <Formulario etiqueta="Registrar semana" alEnviar={async formulario => {
-        await Solicitar('/forecast/coverage', { metodo: 'POST', cuerpo: Object.fromEntries(formulario) });
+        await Solicitar('/pronosticos/cobertura', { metodo: 'POST', cuerpo: Object.fromEntries(formulario) });
         consulta.Recargar();
       }}>
         <div className="cuadricula-formulario">

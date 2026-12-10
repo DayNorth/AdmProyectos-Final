@@ -8,9 +8,9 @@ internal sealed class ConfiguracionAsignacionLote : IEntityTypeConfiguration<Asi
 {
     public void Configure(EntityTypeBuilder<AsignacionLote> entidad)
     {
-        entidad.Property(registro => registro.LoteId).HasColumnName("LotId");
-        entidad.Property(registro => registro.Cantidad).HasColumnName("Quantity");
+        entidad.Property(registro => registro.LoteId);
+        entidad.Property(registro => registro.Cantidad);
         entidad.HasOne<Lote>().WithMany().HasForeignKey(asignacion => asignacion.LoteId).OnDelete(DeleteBehavior.Restrict);
-        entidad.ToTable("LotAllocations", tabla => tabla.HasCheckConstraint("CK_Allocation_Quantity", "\"Quantity\" > 0"));
+        entidad.ToTable("AsignacionesLote", tabla => tabla.HasCheckConstraint("CK_AsignacionLote_Cantidad", "\"Cantidad\" > 0"));
     }
 }

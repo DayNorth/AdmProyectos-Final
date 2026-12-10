@@ -47,12 +47,12 @@ export function EspacioTrabajo({ sesion, alCerrarSesion }) {
   async function CerrarSesion() {
     establecerCerrandoSesion(true);
     establecerErrorCierreSesion('');
-    try { await Solicitar('/logout', { metodo: 'POST' }); alCerrarSesion(); }
+    try { await Solicitar('/salir', { metodo: 'POST' }); alCerrarSesion(); }
     catch (error) { establecerErrorCierreSesion(error.message); }
     finally { establecerCerrandoSesion(false); }
   }
   const pagina = {
-    dashboard: <Panel />,
+    inicio: <Panel />,
     pedidos: ruta.id ? <DetallePedido id={ruta.id} parametros={ruta.parametros} /> : <Pedidos parametros={ruta.parametros} filtrar={Filtrar} />,
     inventario: <Inventario parametros={ruta.parametros} filtrar={Filtrar} />,
     clientes: <Clientes id={ruta.id} parametros={ruta.parametros} filtrar={Filtrar} />,

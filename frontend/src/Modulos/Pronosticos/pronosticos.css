@@ -27,8 +27,8 @@
   padding: .35rem .6rem;
   border: 1px solid var(--borde-pronostico);
   border-radius: .6rem;
-  background: var(--paper);
-  color: var(--muted);
+  background: var(--papel);
+  color: var(--atenuado);
   font-size: .7rem;
 }
 
@@ -51,7 +51,7 @@
 }
 
 .pronosticos .indicador { align-content: start; gap: .4rem; }
-.pronosticos .indicador-etiqueta { font-size: .77rem; font-weight: 550; color: var(--muted); }
+.pronosticos .indicador-etiqueta { font-size: .77rem; font-weight: 550; color: var(--atenuado); }
 .pronosticos .indicador > strong { font-size: clamp(1.15rem, 2vw, 1.55rem); }
 
 .pronosticos-analisis {
@@ -70,7 +70,7 @@
 }
 
 .pronosticos-encabezado h2 { margin: 0 0 .22rem; }
-.pronosticos-encabezado p { margin: 0; color: var(--muted); font-size: .79rem; }
+.pronosticos-encabezado p { margin: 0; color: var(--atenuado); font-size: .79rem; }
 .pronosticos-encabezado .campo { max-width: min(14rem, 100%); font-size: .73rem; }
 .pronosticos-encabezado select { min-height: 1.9rem; font-size: .78rem; }
 
@@ -82,7 +82,7 @@
   margin: 0 0 .7rem;
   padding: 0;
   list-style: none;
-  color: var(--muted);
+  color: var(--atenuado);
   font-size: .71rem;
 }
 
@@ -97,7 +97,7 @@
   gap: .5rem;
   margin: .25rem 0 1.1rem;
   block-size: 11rem;
-  color: var(--muted);
+  color: var(--atenuado);
   font-size: .68rem;
 }
 
@@ -139,11 +139,11 @@
 }
 
 .pronosticos-recomendaciones article > div { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: .45rem; }
-.pronosticos-recomendaciones article p { margin-top: .55rem; color: var(--muted); font-size: .77rem; }
+.pronosticos-recomendaciones article p { margin-top: .55rem; color: var(--atenuado); font-size: .77rem; }
 .pronosticos-prioridad { border-radius: 1rem; padding: .23rem .5rem; background: #f6eed9; color: #725216; font-size: .69rem; font-weight: 650; }
 .pronosticos-prioridad.alta { background: #f6e5e5; color: #873b43; }
 .pronosticos-detalle summary { cursor: pointer; font-weight: 650; }
-.pronosticos-detalle[open] summary, .pronosticos-detalle .tabla-desplazable { margin-bottom: .75rem; }
+.pronosticos-detalle[open] summary, .pronosticos-detalle button[aria-expanded="true"], .pronosticos-detalle .tabla-desplazable { margin-bottom: .75rem; }
 .pronosticos-reposicion .pronosticos-detalle { margin-top: .85rem; font-size: .82rem; }
 
 @media (max-width: 980px) {

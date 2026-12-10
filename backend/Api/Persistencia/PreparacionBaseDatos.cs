@@ -10,16 +10,16 @@ internal static class PreparacionBaseDatos
     {
         await using var transaccion = await baseDatos.Database.BeginTransactionAsync();
         await baseDatos.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({RepositorioPostgres.BLOQUEO_ESCRITURAS})");
-        await baseDatos.Database.ExecuteSqlRawAsync("""CREATE TABLE IF NOT EXISTS "SchemaVersions" ("Name" text PRIMARY KEY)""");
-        var aplicadas = await baseDatos.Database.SqlQueryRaw<string>("""SELECT "Name" AS "Value" FROM "SchemaVersions" """).ToListAsync();
-        var directorio = Path.Combine(AppContext.BaseDirectory, "Migrations");
+        await baseDatos.Database.ExecuteSqlRawAsync("""CREATE TABLE IF NOT EXISTS "VersionesEsquema" ("Nombre" text PRIMARY KEY)""");
+        var aplicadas = await baseDatos.Database.SqlQueryRaw<string>("""SELECT "Nombre" AS "Value" FROM "VersionesEsquema" """).ToListAsync();
+        var directorio = Path.Combine(AppContext.BaseDirectory, "Migraciones");
         foreach (var ruta in Directory.GetFiles(directorio, "*.sql").Order(StringComparer.Ordinal))
         {
             var nombre = Path.GetFileName(ruta);
             if (aplicadas.Contains(nombre))
                 continue;
             await baseDatos.Database.ExecuteSqlRawAsync(await File.ReadAllTextAsync(ruta));
-            await baseDatos.Database.ExecuteSqlInterpolatedAsync($"""INSERT INTO "SchemaVersions" ("Name") VALUES ({nombre})""");
+            await baseDatos.Database.ExecuteSqlInterpolatedAsync($"""INSERT INTO "VersionesEsquema" ("Nombre") VALUES ({nombre})""");
         }
         await transaccion.CommitAsync();
     }

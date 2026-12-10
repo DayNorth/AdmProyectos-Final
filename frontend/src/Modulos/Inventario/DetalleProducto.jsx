@@ -13,7 +13,7 @@ export function DetalleProducto({ elemento, alCerrar, alCambiar }) {
   const { producto, lotes } = elemento;
   const titulo = useRef(null);
   useEffect(() => { titulo.current?.focus(); }, []);
-  const suppliers = useConsulta('/products/' + producto.id + '/suppliers');
+  const proveedores = useConsulta('/productos/' + producto.id + '/proveedores');
   return <section className="panel panel-formulario"><div className="encabezado-seccion">
     <h2 ref={titulo} tabIndex={-1}>{producto.nombre} · Lotes</h2><button onClick={alCerrar}>Cerrar detalle</button>
   </div>
@@ -22,7 +22,7 @@ export function DetalleProducto({ elemento, alCerrar, alCambiar }) {
         lote.cantidad > 0 && <button onClick={() => establecerLoteMerma(lote.id)}>Registrar merma</button>,
       ] }))} />
     {loteMerma !== null && <Formulario clave={loteMerma} etiqueta="Guardar merma" alEnviar={async formulario => {
-      await Solicitar('/lots/' + loteMerma + '/discards', { metodo: 'POST', cuerpo: {
+      await Solicitar('/lotes/' + loteMerma + '/mermas', { metodo: 'POST', cuerpo: {
         cantidad: Number(formulario.get("cantidad")), motivo: formulario.get("motivo"),
       } });
       establecerLoteMerma(null);
@@ -35,7 +35,7 @@ export function DetalleProducto({ elemento, alCerrar, alCambiar }) {
     </Formulario>}
     <div className="formularios-detalle">
       <Formulario etiqueta="Registrar entrada" alEnviar={async formulario => {
-        await Solicitar('/products/' + producto.id + '/lots', { metodo: 'POST', cuerpo: {
+        await Solicitar('/productos/' + producto.id + '/lotes', { metodo: 'POST', cuerpo: {
           cantidad: Number(formulario.get("cantidad")), fechaIngreso: formulario.get("fechaIngreso"),
         } });
         alCambiar();
@@ -48,14 +48,14 @@ export function DetalleProducto({ elemento, alCerrar, alCambiar }) {
     <details className="panel-plegable"><summary>Precio, costo y proveedores</summary>
     <div className="formularios-detalle">
       <Formulario etiqueta="Actualizar precio" alEnviar={async formulario => {
-        await Solicitar('/products/' + producto.id + '/price', { metodo: 'PUT', cuerpo: { precio: Number(formulario.get("precio")) } });
+        await Solicitar('/productos/' + producto.id + '/precio', { metodo: 'PUT', cuerpo: { precio: Number(formulario.get("precio")) } });
         alCambiar();
       }}>
         <h3>Precio de catálogo</h3>
         <Campo etiqueta="Precio (₡)"><input name="precio" type="number" min="0" max="99999999.99" step="0.01" defaultValue={producto.precio} required /></Campo>
       </Formulario>
       <Formulario etiqueta="Actualizar costo" alEnviar={async formulario => {
-        await Solicitar('/products/' + producto.id + '/cost', { metodo: 'PUT', cuerpo: {
+        await Solicitar('/productos/' + producto.id + '/costo', { metodo: 'PUT', cuerpo: {
           costoUnitario: Number(formulario.get('costoUnitario')),
         } });
         alCambiar();
@@ -68,7 +68,7 @@ export function DetalleProducto({ elemento, alCerrar, alCambiar }) {
     </div>
     <div className="formularios-detalle"><div>
       <h3>Proveedores</h3>
-      <VistaConsulta consulta={suppliers}>{contactos => <Tabla columnas={['Proveedor', 'Teléfono', 'Correo', 'Ubicación']}
+      <VistaConsulta consulta={proveedores}>{contactos => <Tabla columnas={['Proveedor', 'Teléfono', 'Correo', 'Ubicación']}
         filas={contactos.map((proveedor, indice) => ({ id: indice, celdas: [proveedor.nombre, proveedor.telefono, proveedor.correo, proveedor.ubicacion] }))}
         vacio="Este producto no tiene proveedores asociados." />}</VistaConsulta>
     </div></div>

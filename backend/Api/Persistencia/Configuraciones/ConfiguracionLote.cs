@@ -8,11 +8,11 @@ internal sealed class ConfiguracionLote : IEntityTypeConfiguration<Lote>
 {
     public void Configure(EntityTypeBuilder<Lote> entidad)
     {
-        entidad.Property(registro => registro.ProductoId).HasColumnName("ProductId");
-        entidad.Property(registro => registro.FechaIngreso).HasColumnName("ReceivedOn");
-        entidad.Property(registro => registro.Cantidad).HasColumnName("Quantity");
+        entidad.Property(registro => registro.ProductoId);
+        entidad.Property(registro => registro.FechaIngreso);
+        entidad.Property(registro => registro.Cantidad);
         entidad.HasOne<Producto>().WithMany().HasForeignKey(lote => lote.ProductoId).OnDelete(DeleteBehavior.Restrict);
         entidad.HasIndex(lote => new { lote.ProductoId, lote.FechaIngreso, lote.Id });
-        entidad.ToTable("Lots", tabla => tabla.HasCheckConstraint("CK_Lot_Quantity", "\"Quantity\" >= 0"));
+        entidad.ToTable("Lotes", tabla => tabla.HasCheckConstraint("CK_Lote_Cantidad", "\"Cantidad\" >= 0"));
     }
 }

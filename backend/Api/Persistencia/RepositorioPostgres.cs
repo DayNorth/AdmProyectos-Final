@@ -40,8 +40,8 @@ internal sealed class RepositorioPostgres(ContextoPiloto baseDatos) : IRepositor
 
     public async Task<IReadOnlyList<Lote>> BuscarLotesDisponibles(int[] productosId, CancellationToken cancelacion) =>
         await baseDatos.Lotes.FromSqlInterpolated($"""
-            SELECT * FROM "Lots" WHERE "ProductId" = ANY ({productosId}) AND "Quantity" > 0
-            ORDER BY "ProductId", "ReceivedOn", "Id" FOR UPDATE
+            SELECT * FROM "Lotes" WHERE "ProductoId" = ANY ({productosId}) AND "Cantidad" > 0
+            ORDER BY "ProductoId", "FechaIngreso", "Id" FOR UPDATE
             """).ToListAsync(cancelacion);
 
     public async Task<IReadOnlyList<Lote>> BuscarLotes(int[] lotesId, CancellationToken cancelacion) =>
@@ -91,6 +91,44 @@ internal sealed class RepositorioPostgres(ContextoPiloto baseDatos) : IRepositor
 
     public Task<IReadOnlyList<Pedido>> EntregasPendientes(DateOnly fecha, CancellationToken cancelacion) =>
         PedidosEntregaPendiente(fecha, cancelacion);
+
+    public async Task<IReadOnlyList<Pedido>> EntregasDeReparto(DateOnly fecha, CancellationToken cancelacion) =>
+        await baseDatos.Pedidos.Include(pedido => pedido.Cliente).Include(pedido => pedido.Entrega)
+            .Where(pedido => pedido.Entrega != null && (pedido.Entrega.FechaProgramada == fecha
+                || pedido.Entrega.VehiculoExpress != null && pedido.Entrega.RegresoBodega == null))
+            .ToListAsync(cancelacion);
+
+    public async Task<IReadOnlyList<Pedido>> EntregasProgramadas(DateOnly desde, DateOnly hasta, CancellationToken cancelacion) =>
+        await baseDatos.Pedidos.AsNoTracking().Include(pedido => pedido.Cliente).Include(pedido => pedido.Entrega)
+            .Where(pedido => pedido.Entrega != null && pedido.Entrega.FechaProgramada >= desde && pedido.Entrega.FechaProgramada <= hasta)
+            .ToListAsync(cancelacion);
+
+    public async Task<IReadOnlyList<MovimientoFlor>> Descartes(DateOnly desde, DateOnly hasta, CancellationToken cancelacion) =>
+        await (from merma in baseDatos.Set<Merma>()
+               join lote in baseDatos.Lotes on merma.LoteId equals lote.Id
+               join producto in baseDatos.Productos on lote.ProductoId equals producto.Id
+               where producto.Categoria != "Insumos" && merma.FechaRegistro >= desde && merma.FechaRegistro <= hasta
+               select new MovimientoFlor(merma.FechaRegistro, merma.Cantidad)).ToListAsync(cancelacion);
+
+    public async Task<IReadOnlyList<MovimientoFlor>> Recepciones(DateOnly desde, DateOnly hasta, CancellationToken cancelacion)
+    {
+        // El lote guarda lo que queda; lo recibido suma además lo descartado y lo asignado a pedidos vigentes.
+        var lotes = await (from lote in baseDatos.Lotes.AsNoTracking()
+                           join producto in baseDatos.Productos on lote.ProductoId equals producto.Id
+                           where producto.Categoria != "Insumos" && lote.FechaIngreso >= desde && lote.FechaIngreso <= hasta
+                           select lote).ToListAsync(cancelacion);
+        var ids = lotes.Select(lote => lote.Id).ToArray();
+        var descartado = await baseDatos.Set<Merma>().Where(merma => ids.Contains(merma.LoteId))
+            .GroupBy(merma => merma.LoteId).Select(grupo => new { grupo.Key, Total = grupo.Sum(merma => merma.Cantidad) })
+            .ToDictionaryAsync(fila => fila.Key, fila => fila.Total, cancelacion);
+        var asignado = await baseDatos.Pedidos.Where(pedido => pedido.Estado != EstadoPedido.Cancelado)
+            .SelectMany(pedido => pedido.Lineas).SelectMany(linea => linea.Asignaciones)
+            .Where(asignacion => ids.Contains(asignacion.LoteId))
+            .GroupBy(asignacion => asignacion.LoteId).Select(grupo => new { grupo.Key, Total = grupo.Sum(asignacion => asignacion.Cantidad) })
+            .ToDictionaryAsync(fila => fila.Key, fila => fila.Total, cancelacion);
+        return lotes.Select(lote => new MovimientoFlor(lote.FechaIngreso,
+            lote.Cantidad + descartado.GetValueOrDefault(lote.Id) + asignado.GetValueOrDefault(lote.Id))).ToArray();
+    }
 
     public async Task<IReadOnlyList<string>> VehiculosOcupadosExpress(CancellationToken cancelacion) =>
         await baseDatos.Set<Entrega>().AsNoTracking()

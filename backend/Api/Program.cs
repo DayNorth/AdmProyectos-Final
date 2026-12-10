@@ -13,7 +13,7 @@ var conexion = constructor.Configuration.GetConnectionString("Postgres")
     ?? throw new InvalidOperationException("Configurá ConnectionStrings__Postgres.");
 constructor.Services.AddDbContext<ContextoPiloto>(opciones => opciones.UseNpgsql(conexion));
 
-if (args.Contains("--schema"))
+if (args.Contains("--esquema"))
 {
     await using var baseDatos = new ContextoPiloto(new DbContextOptionsBuilder<ContextoPiloto>().UseNpgsql(conexion).Options);
     Console.WriteLine(baseDatos.Database.GenerateCreateScript());
@@ -48,7 +48,7 @@ await using (var alcance = aplicacion.Services.CreateAsyncScope())
 {
     var baseDatos = alcance.ServiceProvider.GetRequiredService<ContextoPiloto>();
     await PreparacionBaseDatos.Migrar(baseDatos);
-    if (constructor.Configuration.GetValue<bool>("DemoData"))
+    if (constructor.Configuration.GetValue<bool>("DatosDemostracion"))
         await PreparacionBaseDatos.CargarDemostracion(baseDatos, Reglas.Hoy(TimeProvider.System));
 }
 await aplicacion.RunAsync();

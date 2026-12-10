@@ -11,8 +11,8 @@ import { Hoy } from '../../Compartido/Formato/Hoy';
 import { CamposPlanificacionEntrega, LeerPlanificacionEntrega, useFranjaEntrega } from '../Entregas/CamposPlanificacionEntrega';
 
 export function NuevoPedido({ parametros }) {
-  const clientes = useConsulta('/customers');
-  const inventario = useConsulta('/inventory');
+  const clientes = useConsulta('/clientes');
+  const inventario = useConsulta('/inventario');
   const [clienteId, establecerClienteId] = useState(parametros.get('cliente') || '');
   const [envio, establecerEnvio] = useState(false);
   const [fechaEntrega, establecerFechaEntrega] = useState(Hoy);
@@ -46,7 +46,7 @@ export function NuevoPedido({ parametros }) {
       {registrando && <section className="panel-plegable" aria-label="Registrar cliente nuevo">
         <Formulario etiqueta="Guardar cliente y volver al pedido"
           acciones={<button type="button" onClick={() => establecerRegistrando(false)}>Cancelar cliente nuevo</button>} alEnviar={async formulario => {
-          const creado = await Solicitar('/customers', { metodo: 'POST', cuerpo: Object.fromEntries(formulario) });
+          const creado = await Solicitar('/clientes', { metodo: 'POST', cuerpo: Object.fromEntries(formulario) });
           establecerClientesNuevos(previos => [...previos, creado]);
           establecerClienteId(String(creado.id));
           establecerRegistrando(false);
@@ -70,7 +70,7 @@ export function NuevoPedido({ parametros }) {
           } : null,
         };
         let resultado;
-        try { resultado = await Solicitar('/orders', { metodo: 'POST', cuerpo }); }
+        try { resultado = await Solicitar('/pedidos', { metodo: 'POST', cuerpo }); }
         catch (fallo) { seleccionFranja.recargarDisponibilidad(); throw fallo; }
         const conservados = new URLSearchParams(parametros);
         conservados.delete('nuevo'); conservados.delete('cliente');

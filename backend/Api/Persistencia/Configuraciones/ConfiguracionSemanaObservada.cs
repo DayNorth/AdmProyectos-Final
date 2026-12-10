@@ -8,10 +8,10 @@ internal sealed class ConfiguracionSemanaObservada : IEntityTypeConfiguration<Se
 {
     public void Configure(EntityTypeBuilder<SemanaObservada> entidad)
     {
-        entidad.ToTable("Coverage");
-        entidad.Property(registro => registro.Semana).HasColumnName("Week");
-        entidad.Property(registro => registro.Origen).HasColumnName("Source");
-        entidad.Property(registro => registro.Evento).HasColumnName("Event");
+        entidad.ToTable("Cobertura");
+        entidad.Property(registro => registro.Semana);
+        entidad.Property(registro => registro.Origen);
+        entidad.Property(registro => registro.Evento);
         entidad.HasKey(semana => semana.Semana);
     }
 }

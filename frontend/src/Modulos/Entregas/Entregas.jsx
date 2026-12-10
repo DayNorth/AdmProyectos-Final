@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { EscribirCodigoEstado, LeerCodigoEstado } from '../../Servicios/ContratoHttp';
 import { useConsulta } from '../../Servicios/useConsulta';
 import { TituloPagina } from '../../Compartido/Componentes/TituloPagina';
 import { Campo } from '../../Compartido/Componentes/Campo';
@@ -16,9 +15,9 @@ import { PlanificacionRutas } from './PlanificacionRutas';
 const FILTROS = [['', 'Todos'], ['Pendiente', 'Pendiente'], ['EnCamino', 'En camino'], ['Entregado', 'Entregado']];
 
 export function Entregas({ parametros, filtrar }) {
-  const consulta = useConsulta('/deliveries');
+  const consulta = useConsulta('/entregas');
   const [planificando, establecerPlanificando] = useState(false);
-  const estado = LeerCodigoEstado(parametros.get('estado') || '');
+  const estado = parametros.get('estado') || '';
   const todas = parametros.get('fecha') === 'todas';
   const fechaReparto = todas ? Hoy() : parametros.get('fecha') || Hoy();
   const fecha = todas ? '' : fechaReparto;
@@ -69,7 +68,7 @@ export function Entregas({ parametros, filtrar }) {
           </div>
           <div className="segmentos" role="group" aria-label="Filtrar por estado">
             {FILTROS.map(([codigo, etiqueta]) => <button type="button" key={codigo} aria-pressed={estado === codigo}
-              onClick={() => filtrar('estado', EscribirCodigoEstado(codigo))}>{etiqueta} · {cuenta(codigo)}</button>)}
+              onClick={() => filtrar('estado', codigo)}>{etiqueta} · {cuenta(codigo)}</button>)}
           </div>
         </div>
         <p className="resumen-entregas" role="status">

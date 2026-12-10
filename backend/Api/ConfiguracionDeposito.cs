@@ -9,7 +9,7 @@ internal static class ConfiguracionDeposito
     {
         var latitud = configuracion["Deposito:Latitud"];
         var longitud = configuracion["Deposito:Longitud"];
-        var usarDemostracion = configuracion.GetValue<bool>("DemoData")
+        var usarDemostracion = configuracion.GetValue<bool>("DatosDemostracion")
             && string.IsNullOrWhiteSpace(latitud) && string.IsNullOrWhiteSpace(longitud);
         var nombre = configuracion["Deposito:Nombre"]?.Trim();
 

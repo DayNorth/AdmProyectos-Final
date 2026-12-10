@@ -11,7 +11,7 @@ import { FormatearMoneda } from '../../Compartido/Formato/FormatearMoneda';
 import { FormatearNumero } from '../../Compartido/Formato/FormatearNumero';
 
 export function ListaClientes({ parametros, filtrar }) {
-  const consulta = useConsulta('/customers/activity');
+  const consulta = useConsulta('/clientes/actividad');
   const busqueda = parametros.get('q') || '';
   const [mostrarNuevo, establecerMostrarNuevo] = useState(false);
   return <>
@@ -20,7 +20,7 @@ export function ListaClientes({ parametros, filtrar }) {
     </TituloPagina>
     {mostrarNuevo && <section className="panel panel-formulario"><h2>Nuevo cliente</h2>
       <Formulario etiqueta="Guardar cliente" alEnviar={async formulario => {
-        await Solicitar('/customers', { metodo: 'POST', cuerpo: Object.fromEntries(formulario) });
+        await Solicitar('/clientes', { metodo: 'POST', cuerpo: Object.fromEntries(formulario) });
         establecerMostrarNuevo(false);
         filtrar('q', formulario.get("nombre").trim());
         consulta.Recargar();

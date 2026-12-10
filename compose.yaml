@@ -4,33 +4,37 @@ services:
     environment:
       POSTGRES_DB: petalo
       POSTGRES_USER: petalo
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-petalo-local-db}
+      POSTGRES_PASSWORD: ${CONTRASENA_BD:-petalo-local-db}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U petalo -d petalo"]
       interval: 3s
       timeout: 3s
       retries: 20
     volumes:
-      - petalo-db:/var/lib/postgresql/data
-  app:
+      - petalo-datos:/var/lib/postgresql/data
+  aplicacion:
     build: .
     depends_on:
       postgres:
         condition: service_healthy
     ports:
-      - "127.0.0.1:${APP_PORT:-8080}:8080"
+      - "127.0.0.1:${PUERTO_APP:-8080}:8080"
     environment:
       ASPNETCORE_HTTP_PORTS: 8080
-      ConnectionStrings__Postgres: "Host=postgres;Database=petalo;Username=petalo;Password=${POSTGRES_PASSWORD:-petalo-local-db}"
-      Staff__Email: ${STAFF_EMAIL:-personal@petaloverde.test}
-      Staff__Password: ${STAFF_PASSWORD:-PetaloDemo-2026!}
-      Staff__SecureCookie: "false"
-      DemoData: ${DEMO_DATA:-true}
+      ConnectionStrings__Postgres: "Host=postgres;Database=petalo;Username=petalo;Password=${CONTRASENA_BD:-petalo-local-db}"
+      Personal__Correo: ${PERSONAL_CORREO:-personal@petaloverde.test}
+      Personal__Contrasena: ${PERSONAL_CONTRASENA:-PetaloDemo-2026!}
+      Personal__CookieSegura: "false"
+      Repartidores__Carro__Correo: ${REPARTIDOR_CARRO_CORREO:-repartidor.carro@petaloverde.test}
+      Repartidores__Carro__Contrasena: ${REPARTIDOR_CARRO_CONTRASENA-PetaloReparto-2026!}
+      Repartidores__Motocicleta__Correo: ${REPARTIDOR_MOTO_CORREO:-repartidor.motocicleta@petaloverde.test}
+      Repartidores__Motocicleta__Contrasena: ${REPARTIDOR_MOTO_CONTRASENA-PetaloReparto-2026!}
+      DatosDemostracion: ${DATOS_DEMOSTRACION:-true}
       Deposito__Nombre: "${BODEGA_NOMBRE:-}"
       Deposito__Latitud: "${BODEGA_LATITUD:-}"
       Deposito__Longitud: "${BODEGA_LONGITUD:-}"
     volumes:
-      - petalo-session:/home/app/.aspnet/DataProtection-Keys
+      - petalo-sesion:/home/app/.aspnet/DataProtection-Keys
 volumes:
-  petalo-db:
-  petalo-session:
+  petalo-datos:
+  petalo-sesion:

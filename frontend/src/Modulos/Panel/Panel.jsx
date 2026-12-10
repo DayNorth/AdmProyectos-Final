@@ -11,15 +11,14 @@ import { GraficoAnillo } from '../../Compartido/Componentes/GraficoAnillo';
 import { EtiquetaEstado } from '../../Compartido/Componentes/EtiquetaEstado';
 import { ETIQUETAS_ESTADO } from '../../Compartido/Componentes/ETIQUETAS_ESTADO';
 import { SinResultados } from '../../Compartido/Componentes/SinResultados';
-import { EscribirCodigoEstado } from '../../Servicios/ContratoHttp';
 import { TablaPedidos } from '../Pedidos/TablaPedidos';
 
 const ORDEN_ESTADOS = ['Entregado', 'ListoParaEntrega', 'EnPreparacion', 'EnCamino', 'Pendiente', 'Cancelado'];
 
 export function Panel() {
   const [periodo, establecerPeriodo] = useState(PeriodoActual);
-  const consulta = useConsulta('/dashboard?' + new URLSearchParams({ from: periodo.desde, to: periodo.hasta }));
-  const pedidos = useConsulta('/orders');
+  const consulta = useConsulta('/panel?' + new URLSearchParams({ desde: periodo.desde, hasta: periodo.hasta }));
+  const pedidos = useConsulta('/pedidos');
   const porPreparar = pedidos.datos?.filter(pedido => pedido.estado === 'Pendiente').length;
   return <>
     <TituloPagina titulo="Inicio" descripcion="Qué requiere atención hoy y cómo van las ventas." />
@@ -27,7 +26,7 @@ export function Panel() {
       <h2 className="subtitulo-pantalla">Requiere atención</h2>
       <Indicadores entradas={[
         ['Pedidos por preparar', porPreparar == null ? '…' : FormatearNumero(porPreparar),
-          <a href={'#/pedidos?estado=' + EscribirCodigoEstado('Pendiente')}>Ver pedidos pendientes</a>, '◷'],
+          <a href={'#/pedidos?estado=Pendiente'}>Ver pedidos pendientes</a>, '◷'],
         ['Productos bajo mínimo', FormatearNumero(datos.alertas.length), <a href="#/inventario?alerta=1">Ver productos bajo mínimo</a>, '!'],
       ]} />
       <section className="panel">
@@ -54,7 +53,7 @@ export function Panel() {
       </div>
       <section className="panel">
         <div className="encabezado-seccion"><div><h2>Pedidos recientes</h2><small>Últimos pedidos registrados en el período</small></div><a href="#/pedidos">Ver todos</a></div>
-        <TablaPedidos pedidos={datos.pedidosRecientes} busqueda="origen=dashboard" />
+        <TablaPedidos pedidos={datos.pedidosRecientes} busqueda="origen=inicio" />
       </section>
     </>}</VistaConsulta>
   </>;

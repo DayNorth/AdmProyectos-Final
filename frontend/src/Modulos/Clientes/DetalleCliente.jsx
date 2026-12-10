@@ -5,7 +5,7 @@ import { FormatearMoneda } from '../../Compartido/Formato/FormatearMoneda';
 import { TablaPedidos } from '../Pedidos/TablaPedidos';
 
 export function DetalleCliente({ id, parametros }) {
-  const consulta = useConsulta('/customers/' + encodeURIComponent(id));
+  const consulta = useConsulta('/clientes/' + encodeURIComponent(id));
   const busqueda = new URLSearchParams(parametros);
   busqueda.set('origen', 'clientes');
   busqueda.set('cliente', id);

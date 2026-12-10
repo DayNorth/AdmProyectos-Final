@@ -96,9 +96,8 @@ await servicio.CambiarEstado(pedido.Id, AccionPedido.Preparar, cancelacion);
 await EsperarError(() => servicio.CambiarEstado(pedido.Id, AccionPedido.Iniciar, cancelacion), 409);
 await servicio.CambiarEstado(pedido.Id, AccionPedido.MarcarListo, cancelacion);
 Comprobar(pedido.Estado == EstadoPedido.ListoParaEntrega, "Pedido listo para entrega antes de despachar");
-await EsperarError(() => servicio.CambiarEstado(pedido.Id, AccionPedido.Iniciar, cancelacion), 400);
-await servicio.CambiarEstado(pedido.Id, AccionPedido.Iniciar, cancelacion, "Reparto");
-Comprobar(pedido.Entrega?.Responsable == "Reparto" && pedido.Entrega.Estado == EstadoPedido.EnCamino, "Asignación al despachar");
+await servicio.CambiarEstado(pedido.Id, AccionPedido.Iniciar, cancelacion);
+Comprobar(pedido.Entrega is { Vehiculo: not null } && pedido.Entrega.Responsable == "Repartidor " + pedido.Entrega.Vehiculo && pedido.Entrega.Estado == EstadoPedido.EnCamino, "Asignación al despachar");
 await servicio.CambiarEstado(pedido.Id, AccionPedido.Completar, cancelacion);
 await servicio.CambiarEstado(pedido.Id, AccionPedido.Completar, cancelacion);
 Comprobar(pedido.Estado == EstadoPedido.Entregado && pedido.Entrega?.Estado == EstadoPedido.Entregado, "Entrega idempotente");
@@ -146,6 +145,7 @@ VerificarEntregasDemostracion.Ejecutar();
 VerificarReportesDemostracion.Ejecutar();
 VerificarInventarioDemostracion.Ejecutar();
 await VerificarRutas.Ejecutar();
+await VerificarOperacion.Ejecutar();
 Console.WriteLine("Validaciones del dominio, del contrato HTTP y de los datos de demostración correctas.");
 
 static void Comprobar(bool condicion, string descripcion)

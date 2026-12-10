@@ -1,4 +1,3 @@
-import { EscribirCodigoEstado, LeerCodigoEstado } from '../../Servicios/ContratoHttp';
 import { useState } from 'react';
 import { useConsulta } from '../../Servicios/useConsulta';
 import { TituloPagina } from '../../Compartido/Componentes/TituloPagina';
@@ -13,10 +12,10 @@ import { FormatearNumero } from '../../Compartido/Formato/FormatearNumero';
 import { Hoy } from '../../Compartido/Formato/Hoy';
 
 export function Pedidos({ parametros, filtrar }) {
-  const pedidos = useConsulta('/orders');
+  const pedidos = useConsulta('/pedidos');
   const [mostrarNuevo, establecerMostrarNuevo] = useState(parametros.has('nuevo'));
   const busqueda = parametros.get('q') || '';
-  const estado = LeerCodigoEstado(parametros.get('estado') || '');
+  const estado = parametros.get('estado') || '';
   function Coincide(pedido) {
     const campos = ['#' + pedido.id, pedido.cliente.nombre, ...pedido.lineas.map(linea => linea.producto.nombre)];
     return (!estado || pedido.estado === estado) && campos.some(campo => campo.toLowerCase().includes(busqueda.toLowerCase()));
@@ -37,7 +36,7 @@ export function Pedidos({ parametros, filtrar }) {
       <div className="filtros">
         <Campo etiqueta="Buscar pedido"><input type="search" placeholder="Número, cliente o producto" value={busqueda}
           onChange={evento => filtrar('q', evento.target.value)} /></Campo>
-        <FiltroEstado valor={estado} alCambiar={valor => filtrar('estado', EscribirCodigoEstado(valor))} />
+        <FiltroEstado valor={estado} alCambiar={valor => filtrar('estado', valor)} />
         <small className="contador-listado">{FormatearNumero(filtrados.length)} pedidos</small>
       </div>
       <TablaPedidos pedidos={filtrados} busqueda={parametros.toString()} paginada />

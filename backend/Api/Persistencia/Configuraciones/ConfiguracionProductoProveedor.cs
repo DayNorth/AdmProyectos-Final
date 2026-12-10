@@ -8,9 +8,9 @@ internal sealed class ConfiguracionProductoProveedor : IEntityTypeConfiguration<
 {
     public void Configure(EntityTypeBuilder<ProductoProveedor> entidad)
     {
-        entidad.ToTable("ProductSupplier");
-        entidad.Property(registro => registro.ProductoId).HasColumnName("ProductId");
-        entidad.Property(registro => registro.ProveedorId).HasColumnName("SupplierId");
+        entidad.ToTable("ProductosProveedores");
+        entidad.Property(registro => registro.ProductoId);
+        entidad.Property(registro => registro.ProveedorId);
         entidad.HasIndex(vinculo => new { vinculo.ProductoId, vinculo.ProveedorId }).IsUnique();
         entidad.HasOne<Producto>().WithMany().HasForeignKey(vinculo => vinculo.ProductoId);
         entidad.HasOne<Proveedor>().WithMany().HasForeignKey(vinculo => vinculo.ProveedorId);

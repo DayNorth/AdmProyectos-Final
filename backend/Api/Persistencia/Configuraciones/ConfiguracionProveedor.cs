@@ -7,10 +7,10 @@ internal sealed class ConfiguracionProveedor : IEntityTypeConfiguration<Proveedo
 {
     public void Configure(EntityTypeBuilder<Proveedor> entidad)
     {
-        entidad.ToTable("Supplier");
-        entidad.Property(registro => registro.Nombre).HasColumnName("Name").HasMaxLength(100);
-        entidad.Property(registro => registro.Telefono).HasColumnName("Phone").HasMaxLength(20);
-        entidad.Property(registro => registro.Correo).HasColumnName("Email").HasMaxLength(100);
-        entidad.Property(registro => registro.Ubicacion).HasColumnName("Location").HasMaxLength(200);
+        entidad.ToTable("Proveedores");
+        entidad.Property(registro => registro.Nombre).HasMaxLength(100);
+        entidad.Property(registro => registro.Telefono).HasMaxLength(20);
+        entidad.Property(registro => registro.Correo).HasMaxLength(100);
+        entidad.Property(registro => registro.Ubicacion).HasMaxLength(200);
     }
 }

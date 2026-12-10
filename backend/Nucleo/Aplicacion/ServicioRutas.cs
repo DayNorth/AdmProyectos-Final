@@ -36,6 +36,8 @@ public sealed class ServicioRutas(IConsultasPiloto consultas, IRepositorioPedido
                 };
                 await CapacidadFranja.Validar(repositorio, reloj, deposito, propuesta, pedido.Cliente, pedido.Id, cancelacion);
             }
+            // Cambió el destino o la franja: el sistema la vuelve a asignar.
+            AsignacionRutas.Anotar(entrega, null, null, null);
             entrega.Latitud = datos.Latitud;
             entrega.Longitud = datos.Longitud;
             entrega.Franja = franja.Codigo;
@@ -104,6 +106,30 @@ public sealed class ServicioRutas(IConsultasPiloto consultas, IRepositorioPedido
         var disponibles = vehiculos.Except(ocupados).ToArray();
         var plan = PlanificadorRutas.Calcular(solicitud.Fecha, deposito, salida, regreso, disponibles, pedidos);
         return plan with { VehiculosOcupados = vehiculos.Intersect(ocupados).ToArray() };
+    }
+
+    public Task<RutaRepartidor> RutaDelRepartidor(string vehiculo, string? codigoFranja, CancellationToken cancelacion)
+    {
+        var franja = FranjaReparto.Buscar(codigoFranja);
+        var hoy = Reglas.Hoy(reloj);
+        return repositorio.EjecutarEnTransaccion(async () =>
+        {
+            await AsignacionRutas.Asignar(repositorio, reloj, deposito, hoy, franja, cancelacion);
+            var express = await AsignacionRutas.VehiculoParaExpress(repositorio, hoy, cancelacion);
+            var pedidos = await repositorio.EntregasDeReparto(hoy, cancelacion);
+            var propios = pedidos.Where(pedido => pedido.Entrega!.Franja != FranjaReparto.EXPRESS && pedido.Entrega.Vehiculo == vehiculo
+                && pedido.Entrega.FechaProgramada == hoy).OrderBy(pedido => pedido.Entrega!.OrdenRuta).ThenBy(pedido => pedido.Id).ToArray();
+            return new RutaRepartidor(vehiculo,
+                [.. propios.Where(pedido => pedido.Entrega!.FranjaOperativa == franja.Codigo).Select(Parada)],
+                [.. propios.Where(pedido => pedido.Entrega!.FranjaOperativa != franja.Codigo && pedido.Estado == EstadoPedido.EnCamino).Select(Parada)],
+                [.. pedidos.Where(pedido => pedido.Entrega!.Franja == FranjaReparto.EXPRESS && (pedido.Entrega.Vehiculo == vehiculo
+                        ? pedido.Estado == EstadoPedido.EnCamino || pedido.Entrega.RegresoBodega is null && pedido.Estado == EstadoPedido.Entregado
+                        : express == vehiculo && pedido.Estado == EstadoPedido.ListoParaEntrega && pedido.Entrega.FechaProgramada == hoy))
+                    .OrderBy(pedido => pedido.Id).Select(Parada)]);
+        }, cancelacion);
+
+        static ParadaReparto Parada(Pedido pedido) => new(pedido.Id, pedido.Cliente.Nombre, pedido.Entrega!.Direccion,
+            pedido.Estado, pedido.Entrega.LlegadaEstimada);
     }
 
     private static bool EsPlanificable(Pedido pedido) =>

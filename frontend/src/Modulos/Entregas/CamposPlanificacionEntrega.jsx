@@ -17,13 +17,13 @@ export function LeerPlanificacionEntrega(formulario, franja = formulario.get('fr
 }
 
 export function useFranjaEntrega({ entrega, fecha, activo = true }) {
-  const jornada = useConsulta(activo && entrega?.franja !== 'express' ? '/deliveries/schedule' : null);
+  const jornada = useConsulta(activo && entrega?.franja !== 'express' ? '/entregas/jornada' : null);
   const franjas = jornada.datos?.franjas ?? [];
   const [seleccion, establecerSeleccion] = useState('');
   const franjaSugerida = entrega ? entrega.franjaOperativa : SugerirFranja(franjas, fecha)?.codigo;
   const fechaFranja = fecha ?? entrega?.fechaProgramada;
   const disponibilidad = useConsulta(activo && entrega?.franja !== 'express' && fechaFranja >= Hoy()
-    ? '/deliveries/availability?date=' + fechaFranja : null);
+    ? '/entregas/disponibilidad?fecha=' + fechaFranja : null);
   // Se conserva la última respuesta de la fecha mientras se recarga para que las franjas no parpadeen.
   const ultima = useRef(null);
   if (disponibilidad.datos) ultima.current = { fecha: fechaFranja, datos: disponibilidad.datos };

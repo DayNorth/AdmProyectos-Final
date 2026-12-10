@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Campo } from '../../Compartido/Componentes/Campo';
 import { Indicadores } from '../../Compartido/Componentes/Indicadores';
 import { SinResultados } from '../../Compartido/Componentes/SinResultados';
@@ -9,6 +10,7 @@ import { DetallePronostico } from './DetallePronostico';
 import { GraficoDemanda } from './GraficoDemanda';
 
 export function PanelPronosticos({ datos, productoId, alSeleccionarProducto }) {
+  const [viendoTodas, establecerViendoTodas] = useState(false);
   const disponibles = datos.elementos.filter(elemento => elemento.estimacion !== null);
   const destacados = disponibles.filter(elemento => elemento.estimacion > 0).slice(0, 4);
   const lider = destacados[0];
@@ -40,15 +42,17 @@ export function PanelPronosticos({ datos, productoId, alSeleccionarProducto }) {
           </article>;
         })}
       </div> : <SinResultados>{disponibles.length ? 'Sin faltantes previstos en este período.' : 'Historial insuficiente para sugerir reposición.'}</SinResultados>}
-      <details className="pronosticos-detalle">
-        <summary>Ver estimaciones de todos los productos</summary>
-        <Tabla columnas={['Producto', 'Disponible', 'Demanda estimada', 'Reposición']}
+      <div className="pronosticos-detalle">
+        <button type="button" aria-expanded={viendoTodas} onClick={() => establecerViendoTodas(!viendoTodas)}>
+          {viendoTodas ? 'Ocultar estimaciones' : 'Ver estimaciones de todos los productos'}
+        </button>
+        {viendoTodas && <Tabla columnas={['Producto', 'Disponible', 'Demanda estimada', 'Reposición']}
           filas={datos.elementos.map(elemento => ({ id: elemento.productoId, celdas: [
             elemento.producto, elemento.disponible,
             elemento.estimacion === null ? 'Historial insuficiente' : FormatearNumero(elemento.estimacion),
             FormatearNumero(elemento.reposicion),
-          ] }))} />
-      </details>
+          ] }))} />}
+      </div>
     </section>
     <div className="pronosticos-analisis">
       <section className="panel pronosticos-demanda">

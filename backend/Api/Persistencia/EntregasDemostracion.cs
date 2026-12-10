@@ -4,12 +4,12 @@ namespace PetaloVerde.Api.Persistencia;
 
 internal static class EntregasDemostracion
 {
-    private static readonly (Guid Clave, EstadoPedido Estado, int Dias, TimeOnly Hora, string Responsable, string Canal)[] EJEMPLOS =
+    private static readonly (Guid Clave, EstadoPedido Estado, int Dias, TimeOnly Hora, string Vehiculo, string Canal)[] EJEMPLOS =
     [
-        (new Guid("eb737060-8ea1-4257-9839-35eea202cb76"), EstadoPedido.Pendiente, 1, new(10, 0), "Sofía · Ruta oeste", "WhatsApp"),
-        (new Guid("a100fc2b-f695-4d5b-b97f-49e7042228fe"), EstadoPedido.EnPreparacion, 0, new(15, 0), "Daniel · Ruta este", "Local"),
-        (new Guid("24b00341-78a0-4509-bb48-34f78f483926"), EstadoPedido.EnCamino, 0, new(13, 30), "Sofía · Ruta oeste", "Redes sociales"),
-        (new Guid("46b1a688-07eb-4ccb-8d78-7f21c78b8189"), EstadoPedido.Entregado, -1, new(11, 0), "Daniel · Ruta este", "Tienda en línea")
+        (new Guid("eb737060-8ea1-4257-9839-35eea202cb76"), EstadoPedido.Pendiente, 1, new(10, 0), "Carro", "WhatsApp"),
+        (new Guid("a100fc2b-f695-4d5b-b97f-49e7042228fe"), EstadoPedido.EnPreparacion, 0, new(15, 0), "Motocicleta", "Local"),
+        (new Guid("24b00341-78a0-4509-bb48-34f78f483926"), EstadoPedido.EnCamino, 0, new(13, 30), "Carro", "Redes sociales"),
+        (new Guid("46b1a688-07eb-4ccb-8d78-7f21c78b8189"), EstadoPedido.Entregado, -1, new(11, 0), "Motocicleta", "Tienda en línea")
     ];
     private const int UNIDADES_POR_PEDIDO = 2;
 
@@ -43,7 +43,10 @@ internal static class EntregasDemostracion
                 Entrega = new Entrega
                 {
                     Direccion = cliente.Direccion, FechaProgramada = fechaProgramada, HoraProgramada = ejemplo.Hora,
-                    Responsable = ejemplo.Responsable,
+                    Franja = FranjaReparto.BuscarPorHora(ejemplo.Hora).Codigo,
+                    // Lo que ya salió tiene vehículo; el resto lo asigna el sistema.
+                    Vehiculo = YaSalio(ejemplo.Estado) ? ejemplo.Vehiculo : null,
+                    Responsable = YaSalio(ejemplo.Estado) ? "Repartidor " + ejemplo.Vehiculo : Entrega.SIN_ASIGNAR,
                     Estado = ejemplo.Estado == EstadoPedido.EnPreparacion ? EstadoPedido.Pendiente : ejemplo.Estado,
                     FechaEntrega = ejemplo.Estado == EstadoPedido.Entregado
                         ? new DateTimeOffset(fechaProgramada.ToDateTime(ejemplo.Hora), TimeSpan.FromHours(-6)).AddMinutes(12).ToUniversalTime()
@@ -51,4 +54,6 @@ internal static class EntregasDemostracion
                 }
             };
         }).ToArray();
+
+    private static bool YaSalio(EstadoPedido estado) => estado is EstadoPedido.EnCamino or EstadoPedido.Entregado;
 }
