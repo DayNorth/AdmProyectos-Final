@@ -25,6 +25,14 @@ Con `DATOS_DEMOSTRACION=true`, **Seguimiento de entregas** usa lotes reservados 
 
 **Inventario** incluye flores por tallo, follajes e insumos con unidades de venta descritas en el catálogo. Las rosas rojas tienen dos lotes y un retiro en estado «Listo para entrega» que reserva seis unidades. Las hortensias tienen stock bajo y los tulipanes agotados conservan el registro de merma. En **Ver lotes** podés consultar el proveedor asociado. Los clientes y proveedores de estos ejemplos son ficticios y usan correos `example.test`. La carga conserva los lotes existentes.
 
+## Base de datos con pgAdmin
+
+```sh
+docker compose --profile pgadmin up -d pgadmin
+```
+
+Abrir <http://localhost:5050> e ingresar con `pgadmin@example.com` y `PetaloPgadmin-2026!`. El servidor **Pétalo Verde** ya aparece registrado; al abrirlo pide la contraseña de la base (`petalo-local-db`, o el valor de `CONTRASENA_BD`). PostgreSQL sigue sin puerto publicado. Para cambiar el acceso usá `PGADMIN_CORREO`, `PGADMIN_CONTRASENA` y `PUERTO_PGADMIN` antes del primer arranque. Detenerlo con `docker compose stop pgadmin`. Para que arranque siempre con la aplicación en este equipo, agregá `COMPOSE_PROFILES=pgadmin` a `.env`. Si falla con «network … not found», recrealo con `docker compose --profile pgadmin up -d --force-recreate pgadmin`.
+
 ## Optimización de rutas
 
 Al crear un pedido con envío, ingresá la dirección y la fecha, marcá el destino en el mapa y elegí **Mañana (08:30–11:30)**, **Mediodía (11:30–14:15)**, **Tarde (14:15–17:00)** o **Express**. Los primeros 30 minutos de la jornada quedan para preparar los vehículos y las flores. El pedido avanza por **Pendiente → En preparación → Listo para entrega → En camino → Entregado**: **Preparar pedido**, **Marcar listo para entrega**, **Iniciar entrega** y **Marcar como entregado**. Solo un pedido listo puede salir a reparto; un retiro en local se completa desde «Listo para entrega». Se puede cancelar hasta antes de iniciar la entrega. El sistema asigna el vehículo y el responsable.

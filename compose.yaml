@@ -35,6 +35,29 @@ services:
       Deposito__Longitud: "${BODEGA_LONGITUD:-}"
     volumes:
       - petalo-sesion:/home/app/.aspnet/DataProtection-Keys
+  # Opcional, para revisar la base: docker compose --profile pgadmin up -d pgadmin
+  pgadmin:
+    image: dpage/pgadmin4:9
+    profiles: [pgadmin]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${PUERTO_PGADMIN:-5050}:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_CORREO:-pgadmin@example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_CONTRASENA:-PetaloPgadmin-2026!}
+    configs:
+      - source: servidor-pgadmin
+        target: /pgadmin4/servers.json
+    volumes:
+      - petalo-pgadmin:/var/lib/pgadmin
+configs:
+  servidor-pgadmin:
+    content: |
+      {"Servers": {"1": {"Name": "Pétalo Verde", "Group": "Servers", "Host": "postgres", "Port": 5432,
+        "MaintenanceDB": "petalo", "Username": "petalo", "SSLMode": "prefer"}}}
 volumes:
   petalo-datos:
   petalo-sesion:
+  petalo-pgadmin:
